@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Cyber Aquarium</title>
+<style>
+  :root {
+    --ink: #f5f5f7; --ink-2: #a1a1a6; --ink-3: #6e6e73;
+    --material: rgba(28, 28, 30, 0.72); --material-2: rgba(58, 58, 60, 0.55);
+    --hairline: rgba(255, 255, 255, 0.09);
+    --accent: #0a84ff; --green: #30d158; --red: #ff453a;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+                 "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: #000; color: var(--ink);
+    -webkit-font-smoothing: antialiased; letter-spacing: -0.01em;
+    overflow: hidden;
+  }
+  #stage { position: fixed; inset: 0; display: block; width: 100%; height: 100%; cursor: crosshair; }
+
+  /* ── Top bar ── */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 22px;
+    pointer-events: none;
+  }
+  .topbar > * { pointer-events: auto; }
+  .brand { display: flex; align-items: baseline; gap: 12px; }
+  .brand h1 {
+    font-size: 17px; font-weight: 600; letter-spacing: -0.02em;
+    text-shadow: 0 1px 12px rgba(0,0,0,0.6);
+  }
+  .brand span { font-size: 12px; color: var(--ink-2); }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 7px 14px; border-radius: 100px;
+    background: var(--material); border: 1px solid var(--hairline);
+    backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%);
+    font-size: 12px; font-weight: 500; color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--red); transition: background .4s; }
+  .dot.on { background: var(--green); box-shadow: 0 0 8px rgba(48,209,88,.7); }
+
+  /* ── Metrics (bottom-left) ── */
+  .metrics {
+    position: fixed; left: 22px; bottom: 22px; z-index: 10;
+    display: flex; gap: 6px;
+  }
+  .metric {
+    min-width: 66px; padding: 9px 14px; border-radius: 16px; text-align: center;
+    background: var(--material); border: 1px solid var(--hairline);
+    backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%);
+  }
+  .metric b { display: block; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .metric span { font-size: 10px; color: var(--ink-3); letter-spacing: 0.08em; }
+
+  /* ── Control sheet (bottom-right) ── */
+  .sheet {
+    position: fixed; right: 22px; bottom: 22px; z-index: 10;
+    width: 318px; max-height: calc(100vh - 110px);
+    display: flex; flex-direction: column;
+    background: var(--material); border: 1px solid var(--hairline);
+    border-radius: 24px; overflow: hidden;
+    backdrop-filter: blur(32px) saturate(180%); -webkit-backdrop-filter: blur(32px) saturate(180%);
+    box-shadow: 0 24px 60px -16px rgba(0,0,0,0.8);
+    transition: transform .45s cubic-bezier(.2,.8,.2,1);
+  }
+  .sheet.collapsed { transform: translateY(calc(100% - 52px)); }
+  .sheet-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 18px; cursor: pointer; user-select: none; flex-shrink: 0;
+  }
+  .sheet-head h2 { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; color: var(--ink-2); }
+  .chev { width: 18px; height: 18px; opacity: .5; transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+  .sheet.collapsed .chev { transform: rotate(180deg); }
+  .sheet-body { overflow-y: auto; padding: 0 18px 18px; display: flex; flex-direction: column; gap: 16px; }
+  .sheet-body::-webkit-scrollbar { width: 3px; }
+  .sheet-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+  .sec h3 {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--ink-3); margin-bottom: 10px;
+  }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button {
+    font-family: inherit; font-size: 13px; font-weight: 500; color: var(--ink);
+    background: var(--material-2); border: 1px solid var(--hairline);
+    border-radius: 100px; padding: 9px 16px; cursor: pointer;
+    transition: transform .18s cubic-bezier(.2,.7,.3,1), background .18s;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  button:hover { background: rgba(90,90,94,0.6); }
+  button:active { transform: scale(0.95); }
+  button.primary { background: var(--accent); border-color: transparent; }
+  button.primary:hover { background: #3395ff; }
+  button.danger { color: var(--red); }
+  button.danger:hover { background: rgba(255,69,58,0.14); }
+  .swatch { width: 8px; height: 8px; border-radius: 50%; }
+
+  .srow { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .srow label { font-size: 13px; color: var(--ink-2); width: 36px; }
+  .srow output { font-size: 12px; color: var(--ink-2); width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; flex: 1; height: 4px; border-radius: 2px; outline: none;
+    background: linear-gradient(90deg, #fff 0%, #fff var(--p,50%), rgba(255,255,255,0.14) var(--p,50%));
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.5); cursor: pointer;
+  }
+  input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border: none; border-radius: 50%; background: #fff; }
+
+  .fish-list { max-height: 150px; overflow-y: auto; }
+  .fish-list::-webkit-scrollbar { width: 3px; }
+  .fish-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+  .frow { display: flex; align-items: center; gap: 10px; padding: 7px 2px; font-size: 12.5px; }
+  .frow + .frow { border-top: 1px solid rgba(255,255,255,0.05); }
+  .frow .n { flex: 1; }
+  .frow .i { color: var(--ink-3); font-variant-numeric: tabular-nums; font-size: 11.5px; }
+  .bar { width: 52px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.1); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--green), #ffd60a 60%, var(--red)); transition: width .6s; }
+  .frow .p { width: 32px; text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; font-size: 11.5px; }
+
+  .toast {
+    position: fixed; left: 50%; top: 70px; transform: translate(-50%, -12px); z-index: 20;
+    padding: 9px 18px; border-radius: 100px; font-size: 13px;
+    background: var(--material); border: 1px solid var(--hairline);
+    backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+    opacity: 0; pointer-events: none; transition: opacity .3s, transform .3s;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  #fallback {
+    position: fixed; inset: 0; z-index: 50; display: none;
+    align-items: center; justify-content: center; text-align: center; padding: 24px;
+    background: #000;
+  }
+  #fallback a { color: var(--accent); }
+
+  @media (max-width: 720px) {
+    .sheet { right: 12px; left: 12px; width: auto; bottom: 12px; }
+    .metrics { left: 12px; bottom: 76px; }
+    .metric { min-width: 56px; padding: 7px 10px; }
+    .metric b { font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+
+<div class="topbar">
+  <div class="brand"><h1>Cyber Aquarium</h1><span>实时高斯点云渲染</span></div>
+  <div class="pill"><span class="dot" id="dot"></span><span id="connText">连接中</span></div>
+</div>
+
+<div class="metrics">
+  <div class="metric"><b id="mFish">–</b><span>鱼群</span></div>
+  <div class="metric"><b id="mFood">–</b><span>食物</span></div>
+  <div class="metric"><b id="mHungry">–</b><span>饥饿</span></div>
+  <div class="metric"><b id="mUp">–</b><span>运行</span></div>
+</div>
+
+<aside class="sheet" id="sheet">
+  <div class="sheet-head" id="sheetHead">
+    <h2>控制中心</h2>
+    <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+  </div>
+  <div class="sheet-body">
+    <div class="sec">
+      <h3>喂食</h3>
+      <div class="row">
+        <button class="primary" onclick="feed(5)">投食 5 份</button>
+        <button onclick="feed(15)">15 份</button>
+        <button class="danger" onclick="clearFood()">清空</button>
+      </div>
+    </div>
+    <div class="sec">
+      <h3>鱼群</h3>
+      <div class="row" id="speciesBtns" style="margin-bottom:8px"></div>
+      <div class="row">
+        <button class="danger" onclick="removeLast()">移除一条</button>
+        <button class="danger" onclick="clearFish()">清空鱼群</button>
+      </div>
+    </div>
+    <div class="sec">
+      <h3>环境</h3>
+      <div class="srow"><label>游速</label><input type="range" id="speed" min="0.2" max="2.5" step="0.1" value="1.0" oninput="setSpeed(this.value)"><output id="speedOut">1.0×</output></div>
+      <div class="srow"><label>光照</label><input type="range" id="light" min="0" max="1" step="0.05" value="1.0" oninput="setLight(this.value)"><output id="lightOut">100%</output></div>
+      <div class="srow"><label>像素</label><input type="range" id="pixel" min="1" max="6" step="1" value="2" oninput="setPixel(this.value)"><output id="pixelOut">2×</output></div>
+    </div>
+    <div class="sec">
+      <h3>鱼群详情 · 饥饿度</h3>
+      <div class="fish-list" id="fishList"></div>
+    </div>
+  </div>
+</aside>
+
+<div class="toast" id="toast"></div>
+<div id="fallback"><div><p style="margin-bottom:12px">当前设备不支持 WebGL</p><a href="/classic">切换到经典 2D 版本</a></div></div>
+
+<script type="importmap">
+{ "imports": { "three": "/vendor/three/three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from '/vendor/three/postprocessing/EffectComposer.js';
+import { RenderPass } from '/vendor/three/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from '/vendor/three/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from '/vendor/three/postprocessing/ShaderPass.js';
+
+// ─────────────────────────────────────────────────────────────
+// World constants (matches simulator: 960 x 600, mapped to 3D)
+// ─────────────────────────────────────────────────────────────
+const TANK_W = 96, TANK_H = 60, TANK_D = 46;
+const PX = TANK_W / 960;                 // sim px → world units
+const toWorld = (x, y) => [x * PX - TANK_W / 2, TANK_H / 2 - y * PX];
+
+const canvas = document.getElementById('stage');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+} catch (e) {
+  document.getElementById('fallback').style.display = 'flex';
+  throw e;
+}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x06182c, 0.016);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 400);
+camera.position.set(0, 4, 92);
+camera.lookAt(0, 0, 0);
+
+// ─────────────────────────────────────────────────────────────
+// Water body: full-screen background with depth gradient + caustics
+// ─────────────────────────────────────────────────────────────
+const waterUniforms = {
+  uTime: { value: 0 }, uLight: { value: 1 },
+  uTop: { value: new THREE.Color(0x1d5f8f) },
+  uMid: { value: new THREE.Color(0x0b2c4d) },
+  uBot: { value: new THREE.Color(0x040d1a) },
+};
+const waterMat = new THREE.ShaderMaterial({
+  uniforms: waterUniforms, depthWrite: false,
+  vertexShader: `varying vec3 vW; void main(){ vW = (modelMatrix*vec4(position,1.)).xyz; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `
+    uniform float uTime, uLight; uniform vec3 uTop, uMid, uBot; varying vec3 vW;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+    float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+      return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
+    void main(){
+      float d = clamp((vW.y + ${TANK_H / 2}.) / ${TANK_H}., 0., 1.);
+      vec3 col = mix(uBot, uMid, smoothstep(0., .55, d));
+      col = mix(col, uTop, smoothstep(.5, 1., d));
+      // slow volumetric caustic shimmer
+      vec2 p = vW.xz * .09 + vec2(uTime*.03, uTime*.02);
+      float c = noise(p)*.6 + noise(p*2.3 - uTime*.04)*.4;
+      col += vec3(.10,.17,.22) * pow(c, 3.) * (0.4 + 0.6*d) * uLight;
+      gl_FragColor = vec4(col, 1.);
+    }`,
+});
+const water = new THREE.Mesh(new THREE.SphereGeometry(180, 16, 12), waterMat);
+water.material.side = THREE.BackSide;
+scene.add(water);
+
+// ─────────────────────────────────────────────────────────────
+// Sand floor
+// ─────────────────────────────────────────────────────────────
+const sandUniforms = { uTime: { value: 0 }, uLight: { value: 1 } };
+const sand = new THREE.Mesh(
+  new THREE.PlaneGeometry(TANK_W * 1.6, TANK_D * 1.6, 48, 32),
+  new THREE.ShaderMaterial({
+    uniforms: sandUniforms,
+    vertexShader: `varying vec3 vW; uniform float uTime;
+      void main(){ vec3 p = position;
+        p.z += sin(p.x*.35)*.9 + cos(p.y*.5 + p.x*.2)*.5;
+        vW = p; gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
+    fragmentShader: `
+      uniform float uTime, uLight; varying vec3 vW;
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+      float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+        return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
+      void main(){
+        vec3 base = mix(vec3(.55,.47,.32), vec3(.72,.64,.45), noise(vW.xy*2.5));
+        base *= .9 + .2*noise(vW.xy*14.);
+        // caustic web on the sand
+        vec2 q = vW.xy*.22 + vec2(uTime*.05, -uTime*.035);
+        float c = abs(noise(q) - noise(q + vec2(.35,.22)));
+        float caus = pow(1. - c, 7.);
+        base += vec3(.35,.5,.6) * caus * .55 * uLight;
+        gl_FragColor = vec4(base, 1.);
+      }`,
+  })
+);
+sand.rotation.x = -Math.PI / 2;
+sand.position.y = -TANK_H / 2;
+scene.add(sand);
+
+// ─────────────────────────────────────────────────────────────
+// Water surface: Gerstner waves + Fresnel sky reflection
+// ─────────────────────────────────────────────────────────────
+const surfUniforms = { uTime: { value: 0 }, uLight: { value: 1 } };
+const surface = new THREE.Mesh(
+  new THREE.PlaneGeometry(TANK_W * 1.6, TANK_D * 1.6, 160, 96),
+  new THREE.ShaderMaterial({
+    uniforms: surfUniforms, transparent: true, side: THREE.DoubleSide,
+    vertexShader: `
+      uniform float uTime; varying vec3 vN; varying vec3 vW; varying float vH;
+      vec3 gerstner(vec2 p, vec2 dir, float steep, float len, float spd, float t){
+        float k = 6.28318/len; float c = sqrt(9.8/k); vec2 d = normalize(dir);
+        float f = k*(dot(d,p) - c*t*spd);
+        return vec3(steep*d.x*cos(f), sin(f), steep*d.y*cos(f)); }
+      void main(){
+        vec3 p = position; vec2 xz = p.xy; float t = uTime;
+        vec3 w = vec3(0.);
+        w += gerstner(xz, vec2(1.,.3), .18, 26., 1.0, t);
+        w += gerstner(xz, vec2(-.6,1.), .12, 15., 1.3, t);
+        w += gerstner(xz, vec2(.4,-1.), .08, 8.5, 1.7, t);
+        w += gerstner(xz, vec2(-1.,-.4), .05, 4.2, 2.2, t);
+        w += gerstner(xz, vec2(.8,.9), .03, 2.3, 2.8, t);
+        w += gerstner(xz, vec2(-.3,-.8), .018, 1.2, 3.4, t);
+        p.z += w.z; p.x += w.x; p.y += w.y;
+        // analytic-ish normal from finite difference of the same field
+        float e = .35;
+        vec3 wx = gerstner(xz+vec2(e,0.), vec2(1.,.3), .18, 26., 1.0, t) + gerstner(xz+vec2(e,0.), vec2(-.6,1.), .12, 15., 1.3, t) + gerstner(xz+vec2(e,0.), vec2(.4,-1.), .08, 8.5, 1.7, t) + gerstner(xz+vec2(e,0.), vec2(-1.,-.4), .05, 4.2, 2.2, t) + gerstner(xz+vec2(e,0.), vec2(.8,.9), .03, 2.3, 2.8, t) + gerstner(xz+vec2(e,0.), vec2(-.3,-.8), .018, 1.2, 3.4, t);
+        vec3 wz = gerstner(xz+vec2(0.,e), vec2(1.,.3), .18, 26., 1.0, t) + gerstner(xz+vec2(0.,e), vec2(-.6,1.), .12, 15., 1.3, t) + gerstner(xz+vec2(0.,e), vec2(.4,-1.), .08, 8.5, 1.7, t) + gerstner(xz+vec2(0.,e), vec2(-1.,-.4), .05, 4.2, 2.2, t) + gerstner(xz+vec2(0.,e), vec2(.8,.9), .03, 2.3, 2.8, t) + gerstner(xz+vec2(0.,e), vec2(-.3,-.8), .018, 1.2, 3.4, t);
+        vN = normalize(vec3(-(wx.z - w.z)/e, 1., -(wz.z - w.z)/e));
+        vW = p; vH = w.z;
+        gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.);
+      }`,
+    fragmentShader: `
+      uniform float uTime, uLight; varying vec3 vN; varying vec3 vW; varying float vH;
+      void main(){
+        vec3 V = normalize(cameraPosition - vW);
+        float fres = pow(1. - max(dot(V, normalize(vN)), 0.), 2.2);
+        vec3 deep = vec3(.05,.22,.38);
+        vec3 sky = vec3(.62,.84,1.);
+        vec3 col = mix(deep, sky, fres * .85);
+        col += vec3(.9,.97,1.) * smoothstep(.35, .75, vH) * .35;   // crest highlight
+        gl_FragColor = vec4(col * uLight, .55 + fres * .35);
+      }`,
+  })
+);
+surface.rotation.x = -Math.PI / 2;
+surface.position.y = TANK_H / 2;
+scene.add(surface);
+
+// ─────────────────────────────────────────────────────────────
+// Fish as Gaussian splats — one Points object per fish
+// ─────────────────────────────────────────────────────────────
+const SPECIES = {
+  goldfish:   { name: '金鱼',     body: [1.00, .52, .16], belly: [1.00, .86, .62], fin: [1.00, .42, .30], len: 1.0,  h: .50, tail: 1.25, count: 260 },
+  neon_tetra: { name: '霓虹灯鱼', body: [.22, .62, 1.00], belly: [.86, .95, 1.00], fin: [.70, .90, 1.00], len: 1.15, h: .27, tail: .75, count: 220 },
+  angelfish:  { name: '神仙鱼',   body: [.92, .76, .36], belly: [.98, .93, .74], fin: [.94, .84, .52], len: .72,  h: .82, tail: .70, count: 280 },
+};
+
+const fishVert = `
+  attribute vec3 aColor; attribute float aSize; attribute vec3 aLocal;
+  uniform float uTime, uPhase, uAmp, uFreq, uScale;
+  varying vec3 vColor; varying float vAlpha;
+  void main(){
+    // s: 0 at nose, 1 at tail tip. Traveling wave grows toward the tail.
+    float s = clamp(.5 - aLocal.x / ${'${LEN}'}, 0., 1.2);
+    float wave = sin(uTime * uFreq + uPhase - s * 3.4) * uAmp * (0.08 + s * s);
+    vec3 p = aLocal;
+    p.z += wave * ${'${LEN}'};
+    p.x += abs(wave) * -.3;
+    vec4 wp = modelMatrix * vec4(p, 1.);
+    // fade with distance fog so fish melt into the water
+    float fog = 1. - clamp((distance(wp.xyz, cameraPosition) - 70.) / 150., 0., .75);
+    vColor = aColor; vAlpha = fog;
+    vec4 mv = viewMatrix * wp;
+    gl_PointSize = aSize * uScale / -mv.z;
+    gl_Position = projectionMatrix * mv;
+  }`;
+const fishFrag = `
+  varying vec3 vColor; varying float vAlpha;
+  void main(){
+    vec2 d = gl_PointCoord - .5;
+    float r2 = dot(d, d) * 4.;
+    float g = exp(-r2 * 3.2);                 // Gaussian falloff
+    if (g < .02) discard;
+    gl_FragColor = vec4(vColor, g * vAlpha * .92);
+  }`;
+
+const uScale = { value: 420 * renderer.getPixelRatio() };
+const fishObjects = new Map();   // id → { points, uniforms, phase }
+
+function mulberry(seed) { let t = seed >>> 0; return () => { t += 0x6D2B79F5; let r = Math.imul(t ^ t >>> 15, 1 | t); r ^= r + Math.imul(r ^ r >>> 7, 61 | r); return ((r ^ r >>> 14) >>> 0) / 4294967296; }; }
+
+function buildFishGeometry(sp, seed) {
+  const rnd = mulberry(seed);
+  const n = sp.count;
+  const local = new Float32Array(n * 3), color = new Float32Array(n * 3), size = new Float32Array(n);
+  const L = sp.len * 7.2, H = sp.h * 7.2;
+  const lerp = (a, b, t) => a + (b - a) * t;
+  let i = 0;
+  const put = (x, y, z, c, s) => {
+    local[i * 3] = x; local[i * 3 + 1] = y; local[i * 3 + 2] = z;
+    color[i * 3] = c[0]; color[i * 3 + 1] = c[1]; color[i * 3 + 2] = c[2];
+    size[i] = s; i++;
+  };
+  // Body: sample along spine, radius follows a fish profile
+  const nBody = Math.floor(n * 0.62);
+  for (let k = 0; k < nBody; k++) {
+    const s = Math.pow(rnd(), .85);                       // bias toward head
+    const x = L * (0.5 - s);
+    const prof = Math.sin(Math.PI * Math.min(1, .12 + s * .95));
+    const r = prof * H;
+    const th = rnd() * Math.PI * 2, rr = Math.sqrt(rnd()) * r;
+    const y = Math.cos(th) * rr * .55, z = Math.sin(th) * rr;
+    const up = (z / Math.max(r, 1e-3)) * .5 + .5;         // 0 belly → 1 back
+    const c = [lerp(sp.belly[0], sp.body[0], up), lerp(sp.belly[1], sp.body[1], up), lerp(sp.belly[2], sp.body[2], up)];
+    put(x, y, z, c, 1.5 + prof * 1.9 + rnd() * .5);
+  }
+  // Tail fin: fan behind the body
+  const nTail = Math.floor(n * 0.16);
+  for (let k = 0; k < nTail; k++) {
+    const t = rnd();
+    const spread = (rnd() - .5) * 2;
+    const x = -L * .5 - t * L * sp.tail;
+    const z = spread * H * (.35 + t * 1.1);
+    put(x, (rnd() - .5) * .5, z, sp.fin, 1.2 + t * 1.1);
+  }
+  // Dorsal fin
+  const nDorsal = Math.floor(n * 0.10);
+  for (let k = 0; k < nDorsal; k++) {
+    const t = rnd();
+    const x = L * (.22 - t * .5);
+    const z = H * (.55 + t * .75) * (0.5 + rnd() * .5);
+    put(x, (rnd() - .5) * .5, z, sp.fin, 1.1 + rnd() * .8);
+  }
+  // Pectoral fins (both sides)
+  const nPect = Math.floor(n * 0.06);
+  for (let k = 0; k < nPect; k++) {
+    const side = k % 2 ? 1 : -1, t = rnd();
+    put(L * (.18 - t * .3), side * (H * .25 + t * H * .5), -H * (.1 + t * .35), sp.fin, 1.0 + rnd() * .6);
+  }
+  // Eyes
+  for (const side of [-1, 1]) {
+    for (let k = 0; k < 5; k++) put(L * .33, side * H * .42, H * .16, [1, 1, 1], 1.3);
+    for (let k = 0; k < 4; k++) put(L * .35, side * H * .46, H * .17, [.03, .04, .06], 1.0);
+  }
+  // Species signature
+  if (sp === SPECIES.neon_tetra) {
+    for (let k = 0; k < 34; k++) { const t = rnd(); put(L * (.42 - t * .84), (rnd() - .5) * H * .5, H * .62, t < .45 ? [1, .18, .22] : [.25, .9, 1], 1.5); }
+  } else if (sp === SPECIES.angelfish) {
+    for (let k = 0; k < 40; k++) { const bar = [L * .2, -L * .05, -L * .3][k % 3]; put(bar + (rnd() - .5) * L * .09, (rnd() - .5) * H * 1.5, H * .62, [.22, .16, .07], 1.4); }
+  } else {
+    for (let k = 0; k < 26; k++) { const t = rnd(); put(L * (.1 - t * .5), (rnd() - .5) * H * .8, H * .6, [1, .97, .9], 1.6); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(local.slice(0, i * 3), 3));
+  g.setAttribute('aColor', new THREE.BufferAttribute(color.slice(0, i * 3), 3));
+  g.setAttribute('aSize', new THREE.BufferAttribute(size.slice(0, i), 1));
+  g.setAttribute('aLocal', new THREE.BufferAttribute(local.slice(0, i * 3), 3));
+  return g;
+}
+
+const geoCache = new Map();
+function getGeometry(spKey, seed) {
+  const key = spKey + ':' + (seed % 4);
+  if (!geoCache.has(key)) geoCache.set(key, buildFishGeometry(SPECIES[spKey], seed));
+  return geoCache.get(key);
+}
+
+function makeFish(f) {
+  const sp = SPECIES[f.species] || SPECIES.goldfish;
+  const uniforms = {
+    uTime: { value: 0 }, uPhase: { value: Math.random() * 6.28 },
+    uAmp: { value: .5 }, uFreq: { value: 7 }, uScale,
+  };
+  const mat = new THREE.ShaderMaterial({
+    uniforms, vertexShader: fishVert.replace(/\$\{LEN\}/g, (sp.len * 7.2).toFixed(3)),
+    fragmentShader: fishFrag, transparent: true, depthWrite: false,
+    blending: THREE.NormalBlending,
+  });
+  const pts = new THREE.Points(getGeometry(f.species, f.id), mat);
+  pts.frustumCulled = false;
+  scene.add(pts);
+  return { points: pts, uniforms, sp, speed: 0 };
+}
+
+// ─────────────────────────────────────────────────────────────
+// Food, plants, particles
+// ─────────────────────────────────────────────────────────────
+function splatCloud(count, color, size, build) {
+  const pos = new Float32Array(count * 3), col = new Float32Array(count * 3), sz = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const [x, y, z, c, s] = build(i);
+    pos.set([x, y, z], i * 3); col.set(c, i * 3); sz[i] = s;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
+  g.setAttribute('aSize', new THREE.BufferAttribute(sz, 1));
+  g.setAttribute('aLocal', new THREE.BufferAttribute(pos.slice(), 3));
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uPhase: { value: 0 }, uAmp: { value: 0 }, uFreq: { value: 0 }, uScale },
+    vertexShader: fishVert.replace(/\$\{LEN\}/g, '1.0'), fragmentShader: fishFrag,
+    transparent: true, depthWrite: false,
+  });
+  const p = new THREE.Points(g, m); p.frustumCulled = false;
+  return p;
+}
+
+// Plants: vertical strands of splats that sway in the vertex shader
+const plants = [];
+{
+  const rnd = mulberry(77);
+  const strands = 14, per = 46;
+  const pos = new Float32Array(strands * per * 3), col = new Float32Array(strands * per * 3), sz = new Float32Array(strands * per);
+  let i = 0;
+  for (let s = 0; s < strands; s++) {
+    const bx = (rnd() - .5) * TANK_W * 1.25, bz = (rnd() - .5) * TANK_D * 1.1;
+    const h = 14 + rnd() * 22, hue = rnd();
+    for (let k = 0; k < per; k++) {
+      const t = k / per;
+      pos.set([bx + (rnd() - .5) * 1.6, -TANK_H / 2 + t * h, bz + (rnd() - .5) * 1.6], i * 3);
+      col.set([.12 + hue * .1, .42 + t * .25, .22 + hue * .08], i * 3);
+      sz[i] = 2.4 * (1 - t * .55); i++;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
+  g.setAttribute('aSize', new THREE.BufferAttribute(sz, 1));
+  g.setAttribute('aLocal', new THREE.BufferAttribute(pos.slice(), 3));
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uPhase: { value: 0 }, uAmp: { value: 0 }, uFreq: { value: 0 }, uScale },
+    vertexShader: `
+      attribute vec3 aColor; attribute float aSize; attribute vec3 aLocal;
+      uniform float uTime, uScale; varying vec3 vColor; varying float vAlpha;
+      void main(){
+        float h = aLocal.y + ${(TANK_H / 2).toFixed(1)};
+        float sway = sin(uTime*.9 + aLocal.x*.3 + aLocal.z*.2) * h * h * .0016;
+        vec3 p = aLocal; p.x += sway; p.z += sway*.4;
+        vColor = aColor; vAlpha = 1.;
+        vec4 mv = modelViewMatrix * vec4(p, 1.);
+        gl_PointSize = aSize * uScale / -mv.z; gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: fishFrag, transparent: true, depthWrite: false,
+  });
+  const p = new THREE.Points(g, m); p.frustumCulled = false;
+  scene.add(p); plants.push(m);
+}
+
+// Marine snow: drifting motes that give the water volume
+const motes = (() => {
+  const n = 900, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), sz = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    pos.set([(Math.random() - .5) * TANK_W * 1.5, (Math.random() - .5) * TANK_H * 1.2, (Math.random() - .5) * TANK_D * 1.6], i * 3);
+    const b = .55 + Math.random() * .45; col.set([b * .8, b * .92, b], i * 3); sz[i] = .5 + Math.random() * .9;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
+  g.setAttribute('aSize', new THREE.BufferAttribute(sz, 1));
+  g.setAttribute('aLocal', new THREE.BufferAttribute(pos.slice(), 3));
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uPhase: { value: 0 }, uAmp: { value: 0 }, uFreq: { value: 0 }, uScale },
+    vertexShader: `
+      attribute vec3 aColor; attribute float aSize; attribute vec3 aLocal;
+      uniform float uTime, uScale; varying vec3 vColor; varying float vAlpha;
+      void main(){
+        vec3 p = aLocal;
+        p.y = mod(p.y + uTime*.55 + ${(TANK_H * .6).toFixed(1)}, ${(TANK_H * 1.2).toFixed(1)}) - ${(TANK_H * .6).toFixed(1)};
+        p.x += sin(uTime*.3 + aLocal.z)*1.2;
+        vColor = aColor; vAlpha = .35;
+        vec4 mv = modelViewMatrix * vec4(p, 1.);
+        gl_PointSize = aSize * uScale / -mv.z; gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: fishFrag, transparent: true, depthWrite: false,
+  });
+  const p = new THREE.Points(g, m); p.frustumCulled = false;
+  scene.add(p); return m;
+})();
+
+// Food pellets
+const foodPool = [];
+function getFoodPellet() {
+  for (const p of foodPool) if (!p.visible) return p;
+  const p = splatCloud(10, null, 0, () => [(Math.random() - .5) * .5, (Math.random() - .5) * .5, (Math.random() - .5) * .5, [.95, .8, .45], 1.6]);
+  scene.add(p); foodPool.push(p);
+  return p;
+}
+
+// ─────────────────────────────────────────────────────────────
+// Post-processing: bloom → pixelate → grade (chromatic aberration, grain, vignette)
+// ─────────────────────────────────────────────────────────────
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.7, 0.72);
+composer.addPass(bloom);
+
+const pixelPass = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, uPixel: { value: 2 }, uRes: { value: new THREE.Vector2(1, 1) } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform float uPixel; uniform vec2 uRes; varying vec2 vUv;
+    void main(){
+      vec2 d = uPixel / uRes;
+      vec2 uv = (floor(vUv / d) + .5) * d;
+      gl_FragColor = texture2D(tDiffuse, uv);
+    }`,
+});
+composer.addPass(pixelPass);
+
+const gradePass = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform float uTime; uniform vec2 uRes; varying vec2 vUv;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+    void main(){
+      vec2 c = vUv - .5;
+      float r2 = dot(c, c);
+      // chromatic aberration, stronger toward the edges
+      vec2 off = c * r2 * .012;
+      vec3 col;
+      col.r = texture2D(tDiffuse, vUv + off).r;
+      col.g = texture2D(tDiffuse, vUv).g;
+      col.b = texture2D(tDiffuse, vUv - off).b;
+      // filmic contrast + cool shadow tint
+      col = pow(col, vec3(.96, .98, 1.0));
+      col = mix(vec3(dot(col, vec3(.299,.587,.114))), col, 1.12);
+      col *= 1. - r2 * .55;                                   // vignette
+      col += (hash(vUv * uRes + uTime) - .5) * .035;          // grain
+      gl_FragColor = vec4(col, 1.);
+    }`,
+});
+composer.addPass(gradePass);
+
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  composer.setSize(w, h);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  const pr = renderer.getPixelRatio();
+  pixelPass.uniforms.uRes.value.set(w * pr, h * pr);
+  gradePass.uniforms.uRes.value.set(w * pr, h * pr);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ─────────────────────────────────────────────────────────────
+// State sync (WebSocket) + client-side dead reckoning
+// ─────────────────────────────────────────────────────────────
+let state = null, ws = null;
+const sim = new Map();   // id → { x, y, vx, vy, obj }
+const foodSim = new Map();
+
+function connect() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws`);
+  ws.onopen = () => { document.getElementById('dot').classList.add('on'); document.getElementById('connText').textContent = '已连接'; };
+  ws.onclose = () => { document.getElementById('dot').classList.remove('on'); document.getElementById('connText').textContent = '重连中'; setTimeout(connect, 2000); };
+  ws.onmessage = (e) => {
+    const s = JSON.parse(e.data); state = s;
+    const seen = new Set();
+    for (const f of s.fish) {
+      seen.add(f.id);
+      let r = sim.get(f.id);
+      if (!r) { r = { x: f.x, y: f.y, vx: f.vx, vy: f.vy, obj: makeFish(f), heading: Math.atan2(-f.vy, f.vx) }; sim.set(f.id, r); }
+      const k = .3;
+      r.x += (f.x - r.x) * k; r.y += (f.y - r.y) * k; r.vx += (f.vx - r.vx) * k; r.vy += (f.vy - r.vy) * k;
+      r.meta = f;
+    }
+    for (const id of sim.keys()) if (!seen.has(id)) { scene.remove(sim.get(id).obj.points); sim.delete(id); }
+    // food
+    const fs = new Set();
+    s.food_positions.forEach(([x, y], i) => { const key = 'f' + i; fs.add(key); let r = foodSim.get(key); if (!r) { r = { x, y, obj: getFoodPellet() }; r.obj.visible = true; foodSim.set(key, r); } r.x = x; r.y = y; });
+    for (const [key, r] of foodSim) if (!fs.has(key)) { r.obj.visible = false; foodSim.delete(key); }
+    syncUI();
+  };
+}
+
+// ─────────────────────────────────────────────────────────────
+// Render loop
+// ─────────────────────────────────────────────────────────────
+const clock = new THREE.Clock();
+let camT = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), .05);
+  const t = clock.elapsedTime;
+  const light = state ? state.environment.light_level : 1;
+
+  waterUniforms.uTime.value = t; waterUniforms.uLight.value = light;
+  sandUniforms.uTime.value = t; sandUniforms.uLight.value = light;
+  surfUniforms.uTime.value = t; surfUniforms.uLight.value = light;
+  motes.uniforms.uTime.value = t;
+  for (const m of plants) m.uniforms.uTime.value = t;
+  gradePass.uniforms.uTime.value = t;
+
+  // Fish: dead reckon, orient, animate swim wave
+  for (const r of sim.values()) {
+    r.x += r.vx * dt; r.y += r.vy * dt;
+    r.x = Math.max(14, Math.min(946, r.x)); r.y = Math.max(14, Math.min(578, r.y));
+    const speed = Math.hypot(r.vx, r.vy);
+    const target = Math.atan2(-r.vy, r.vx);
+    let d = target - r.heading; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+    r.heading += d * Math.min(1, dt * 6);                    // smooth turn
+    const [wx, wy] = toWorld(r.x, r.y);
+    const depthZ = (r.meta.depth ?? .5 - .5) * TANK_D * .7;  // preferred depth → z
+    const o = r.obj;
+    o.points.position.set(wx, wy, depthZ);
+    o.points.rotation.z = r.heading;
+    o.points.rotation.y = Math.sin(t * .7 + o.uniforms.uPhase.value) * .12;
+    const S = r.meta.size / 18;
+    o.points.scale.setScalar(S);
+    o.uniforms.uTime.value = t;
+    o.uniforms.uFreq.value = 5.5 + Math.min(speed / 90, 1) * 6;
+    o.uniforms.uAmp.value = .35 + Math.min(speed / 120, 1) * .45;
+  }
+  for (const r of foodSim.values()) { const [wx, wy] = toWorld(r.x, r.y); r.obj.position.set(wx, wy, 0); }
+
+  // Slow camera drift so the scene breathes
+  camT += dt;
+  camera.position.x = Math.sin(camT * .11) * 7;
+  camera.position.y = 4 + Math.sin(camT * .07) * 2.5;
+  camera.lookAt(0, 0, 0);
+
+  composer.render();
+}
+animate();
+connect();
+
+// ─────────────────────────────────────────────────────────────
+// UI
+// ─────────────────────────────────────────────────────────────
+const $ = (id) => document.getElementById(id);
+let toastTimer;
+function toast(msg) { const el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 1600); }
+
+function syncUI() {
+  if (!state) return;
+  $('mFish').textContent = state.fish_count;
+  $('mFood').textContent = state.food_count;
+  $('mHungry').textContent = state.fish.filter(f => f.state === 'hungry').length;
+  const up = state.uptime;
+  $('mUp').textContent = up > 3600 ? (up / 3600).toFixed(1) + 'h' : up > 60 ? Math.round(up / 60) + 'm' : Math.round(up) + 's';
+  const list = $('fishList');
+  list.innerHTML = state.fish.length ? state.fish.map(f => {
+    const sp = SPECIES[f.species] || SPECIES.goldfish;
+    const c = `rgb(${sp.body.map(v => Math.round(v * 255)).join(',')})`;
+    return `<div class="frow"><span class="swatch" style="background:${c}"></span><span class="n">${sp.name}</span><span class="i">#${f.id}</span><div class="bar"><i style="width:${f.hunger}%"></i></div><span class="p">${f.hunger | 0}%</span></div>`;
+  }).join('') : '<div style="color:var(--ink-3);font-size:12px;padding:8px 0">鱼缸里还没有鱼</div>';
+}
+
+async function api(path, body) { const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }); return r.json(); }
+window.feed = async (n) => { await api('/api/feed', { amount: n }); toast(`已投食 ${n} 份`); };
+window.clearFood = async () => { await api('/api/food/clear'); toast('已清空食物'); };
+window.addFish = async (s) => { await api('/api/fish/add', { species: s, count: 1 }); toast(`已添加 ${(SPECIES[s] || {}).name || s}`); };
+window.removeLast = async () => { if (!state || !state.fish.length) return; await api('/api/fish/remove', { fish_id: state.fish[state.fish.length - 1].id }); toast('已移除一条'); };
+window.clearFish = async () => { if (!confirm('确定清空所有鱼？')) return; await api('/api/fish/clear'); toast('已清空鱼群'); };
+window.setSpeed = async (v) => { $('speedOut').textContent = (+v).toFixed(1) + '×'; $('speed').style.setProperty('--p', ((v - .2) / 2.3 * 100) + '%'); await api('/api/config', { speed_scale: +v }); };
+window.setLight = async (v) => { $('lightOut').textContent = Math.round(v * 100) + '%'; $('light').style.setProperty('--p', v * 100 + '%'); await api('/api/config', { light_level: +v }); };
+window.setPixel = (v) => { $('pixelOut').textContent = v + '×'; $('pixel').style.setProperty('--p', ((v - 1) / 5 * 100) + '%'); pixelPass.uniforms.uPixel.value = +v; };
+
+$('sheetHead').addEventListener('click', () => $('sheet').classList.toggle('collapsed'));
+canvas.addEventListener('click', (e) => {
+  const r = canvas.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width * 960;
+  api('/api/feed', { amount: 3, x }); toast('已投食');
+});
+
+(async () => {
+  const species = await (await fetch('/api/species')).json();
+  $('speciesBtns').innerHTML = species.map(s => {
+    const sp = SPECIES[s.key] || SPECIES.goldfish;
+    const c = `rgb(${sp.body.map(v => Math.round(v * 255)).join(',')})`;
+    return `<button onclick="addFish('${s.key}')"><span class="swatch" style="background:${c}"></span>${s.name}</button>`;
+  }).join('');
+  $('speed').style.setProperty('--p', '35%'); $('light').style.setProperty('--p', '100%'); $('pixel').style.setProperty('--p', '20%');
+  if (window.innerWidth < 720) $('sheet').classList.add('collapsed');
+})();
+</script>
+</body>
+</html>

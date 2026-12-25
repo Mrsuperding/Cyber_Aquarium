@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#050810">
+<title>Cyber Aquarium</title>
+<style>
+  :root {
+    --ink: #f5f5f7;
+    --ink-2: #a1a1a6;
+    --ink-3: #6e6e73;
+    --bg: #000;
+    --material: rgba(28, 28, 30, 0.72);
+    --material-2: rgba(44, 44, 46, 0.6);
+    --hairline: rgba(255, 255, 255, 0.08);
+    --accent: #0a84ff;
+    --accent-soft: rgba(10, 132, 255, 0.12);
+    --green: #30d158;
+    --red: #ff453a;
+    --radius-l: 26px;
+    --radius-m: 18px;
+    --radius-s: 12px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+                 "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: #050810;
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 40px 24px 64px;
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.01em;
+  }
+  /* ambient glow behind everything */
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(900px 500px at 50% -10%, rgba(10, 132, 255, 0.10), transparent 70%),
+      radial-gradient(700px 500px at 85% 100%, rgba(90, 200, 250, 0.05), transparent 70%);
+  }
+
+  .page { position: relative; z-index: 1; max-width: 1240px; margin: 0 auto; }
+
+  /* ── Header ── */
+  header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 32px; padding: 0 4px; }
+  .title-block h1 {
+    font-size: clamp(28px, 4vw, 40px); font-weight: 700; letter-spacing: -0.03em;
+    background: linear-gradient(180deg, #fff 30%, rgba(255,255,255,0.62));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    line-height: 1.1;
+  }
+  .title-block p { color: var(--ink-3); font-size: 14px; margin-top: 6px; font-weight: 400; letter-spacing: 0; }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 16px; border-radius: 100px;
+    background: var(--material); border: 1px solid var(--hairline);
+    backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%);
+    font-size: 13px; font-weight: 500; color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); transition: background .4s; }
+  .dot.on { background: var(--green); box-shadow: 0 0 10px rgba(48,209,88,.6); }
+
+  /* ── Layout ── */
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) 348px; gap: 24px; align-items: start; }
+  @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+
+  /* ── Tank card ── */
+  .tank-card {
+    position: relative; border-radius: var(--radius-l); overflow: hidden;
+    background: #061021;
+    box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255,255,255,0.06);
+    isolation: isolate;
+  }
+  canvas#tank { width: 100%; display: block; cursor: crosshair; }
+  .tank-sheen {
+    position: absolute; inset: 0; pointer-events: none; border-radius: var(--radius-l);
+    background:
+      linear-gradient(115deg, transparent 42%, rgba(255,255,255,0.035) 47%, transparent 52%);
+    box-shadow: inset 0 0 80px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.10);
+  }
+  .tank-caption {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px 18px;
+    background: linear-gradient(180deg, transparent, rgba(0,0,0,0.55));
+    pointer-events: none;
+  }
+  .tank-caption .hint { font-size: 12px; color: rgba(255,255,255,0.45); letter-spacing: 0; }
+
+  /* metric strip inside tank */
+  .metrics { display: flex; gap: 8px; pointer-events: auto; }
+  .metric {
+    min-width: 64px; padding: 8px 12px; border-radius: 12px;
+    background: rgba(20,24,32,0.55); border: 1px solid rgba(255,255,255,0.10);
+    backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%);
+    text-align: center;
+  }
+  .metric b { display: block; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .metric span { font-size: 10px; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.08em; }
+
+  /* ── Side panel ── */
+  .panel { display: flex; flex-direction: column; gap: 16px; }
+  .card {
+    background: var(--material); border: 1px solid var(--hairline);
+    border-radius: var(--radius-m); padding: 20px;
+    backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%);
+    box-shadow: 0 12px 40px -12px rgba(0,0,0,0.6);
+  }
+  .card h2 {
+    font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--ink-3); margin-bottom: 16px;
+  }
+
+  /* ── Buttons ── */
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  button {
+    font-family: inherit; font-size: 14px; font-weight: 500; letter-spacing: -0.01em;
+    color: var(--ink); background: var(--material-2);
+    border: 1px solid var(--hairline); border-radius: 100px;
+    padding: 10px 20px; cursor: pointer;
+    transition: transform .18s cubic-bezier(.2,.7,.3,1), background .18s, opacity .18s;
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  }
+  button:hover { background: rgba(70,70,74,0.72); }
+  button:active { transform: scale(0.96); }
+  button.primary { background: var(--accent); border-color: transparent; color: #fff; }
+  button.primary:hover { background: #3395ff; }
+  button.danger { color: var(--red); }
+  button.danger:hover { background: rgba(255,69,58,0.14); }
+  .species-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .species-btn { font-size: 13px; padding: 8px 16px; display: inline-flex; align-items: center; gap: 8px; }
+  .swatch { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+  /* ── Fish list ── */
+  .fish-scroll { max-height: 224px; overflow-y: auto; margin: -6px -8px -6px 0; padding-right: 8px; }
+  .fish-scroll::-webkit-scrollbar { width: 3px; }
+  .fish-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 2px; }
+  .frow {
+    display: flex; align-items: center; gap: 12px;
+    padding: 9px 4px; font-size: 13px; letter-spacing: 0;
+  }
+  .frow + .frow { border-top: 1px solid rgba(255,255,255,0.045); }
+  .frow .fname { flex: 1; color: var(--ink); font-weight: 400; }
+  .frow .fid { color: var(--ink-3); font-variant-numeric: tabular-nums; font-size: 12px; }
+  .bar { width: 56px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.10); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--green), #ffd60a, var(--red)); transition: width .6s cubic-bezier(.2,.7,.3,1); }
+  .fpct { width: 34px; text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; font-size: 12px; }
+  .empty { color: var(--ink-3); font-size: 13px; padding: 12px 0; text-align: center; }
+
+  /* ── Sliders (iOS style) ── */
+  .slider-block { display: flex; flex-direction: column; gap: 18px; }
+  .srow { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+  .srow label { font-size: 13px; color: var(--ink-2); width: 44px; flex-shrink: 0; letter-spacing: 0; }
+  .srow output { font-size: 13px; color: var(--ink-2); width: 46px; text-align: right; font-variant-numeric: tabular-nums; }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; flex: 1; height: 4px; border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent) 0%, var(--accent) var(--p,50%), rgba(255,255,255,0.12) var(--p,50%));
+    outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
+    background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.5), 0 0 0 0.5px rgba(0,0,0,0.1);
+    cursor: pointer; transition: transform .15s;
+  }
+  input[type=range]:active::-webkit-slider-thumb { transform: scale(1.12); }
+  input[type=range]::-moz-range-thumb {
+    width: 22px; height: 22px; border: none; border-radius: 50%; background: #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.5); cursor: pointer;
+  }
+
+  /* ── Log ── */
+  .log {
+    max-height: 96px; overflow-y: auto; font-size: 12px; color: var(--ink-3);
+    display: flex; flex-direction: column; gap: 3px; letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .log::-webkit-scrollbar { width: 3px; }
+  .log::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 2px; }
+
+  @media (max-width: 600px) {
+    body { padding: 24px 14px 48px; }
+    header { flex-direction: column; align-items: flex-start; gap: 16px; }
+    .metrics { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <div class="title-block">
+      <h1>Cyber Aquarium</h1>
+      <p>你的桌面生态鱼缸 · 局域网控制</p>
+    </div>
+    <div class="status-pill"><span class="dot" id="dot"></span><span id="connText">正在连接</span></div>
+  </header>
+
+  <div class="grid">
+    <!-- ───── Tank ───── -->
+    <section class="tank-card">
+      <canvas id="tank" width="960" height="600"></canvas>
+      <div class="tank-sheen"></div>
+      <div class="tank-caption">
+        <span class="hint">轻点水面投食</span>
+        <div class="metrics">
+          <div class="metric"><b id="mFish">–</b><span>鱼</span></div>
+          <div class="metric"><b id="mFood">–</b><span>食物</span></div>
+          <div class="metric"><b id="mHungry">–</b><span>饥饿</span></div>
+          <div class="metric"><b id="mUp">–</b><span>运行</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───── Controls ───── -->
+    <aside class="panel">
+
+      <div class="card">
+        <h2>喂食</h2>
+        <div class="btn-row">
+          <button class="primary" onclick="feed(5)">投食 5 份</button>
+          <button onclick="feed(15)">15 份</button>
+          <button class="danger" onclick="clearFood()">清空</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>鱼群</h2>
+        <div class="species-btns" id="speciesBtns"></div>
+        <div class="btn-row">
+          <button class="danger" onclick="removeLast()">移除一条</button>
+          <button class="danger" onclick="clearFish()">清空鱼群</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>鱼群详情</h2>
+        <div class="fish-scroll" id="fishList"></div>
+      </div>
+
+      <div class="card">
+        <h2>环境</h2>
+        <div class="slider-block">
+          <div class="srow">
+            <label>游速</label>
+            <input type="range" id="speed" min="0.2" max="2.5" step="0.1" value="1.0" oninput="setSpeed(this.value)">
+            <output id="speedOut">1.0×</output>
+          </div>
+          <div class="srow">
+            <label>光照</label>
+            <input type="range" id="light" min="0" max="1" step="0.05" value="1.0" oninput="setLight(this.value)">
+            <output id="lightOut">100%</output>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>动态</h2>
+        <div class="log" id="log"></div>
+      </div>
+
+    </aside>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+// State & socket
+// ════════════════════════════════════════════════════════════
+let ws = null;
+let state = null;
+const fishRender = new Map();   // id → predicted {x,y,vx,vy}
+
+function connect() {
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  ws = new WebSocket(`${proto}://${location.host}/ws`);
+  ws.onopen = () => {
+    document.getElementById("dot").classList.add("on");
+    document.getElementById("connText").textContent = "已连接";
+  };
+  ws.onclose = () => {
+    document.getElementById("dot").classList.remove("on");
+    document.getElementById("connText").textContent = "重连中";
+    setTimeout(connect, 2000);
+  };
+  ws.onmessage = (e) => {
+    const s = JSON.parse(e.data);
+    state = s;
+    const seen = new Set();
+    for (const f of s.fish) {
+      seen.add(f.id);
+      const r = fishRender.get(f.id);
+      if (r) {
+        // smooth reconcile toward server truth
+        const k = 0.3;
+        r.x += (f.x - r.x) * k;
+        r.y += (f.y - r.y) * k;
+        r.vx += (f.vx - r.vx) * k;
+        r.vy += (f.vy - r.vy) * k;
+      } else {
+        fishRender.set(f.id, { x: f.x, y: f.y, vx: f.vx, vy: f.vy });
+      }
+    }
+    for (const id of fishRender.keys()) if (!seen.has(id)) fishRender.delete(id);
+    syncMetrics();
+  };
+}
+
+// ════════════════════════════════════════════════════════════
+// Canvas
+// ════════════════════════════════════════════════════════════
+const canvas = document.getElementById("tank");
+const ctx = canvas.getContext("2d");
+const W = canvas.width, H = canvas.height;
+
+const SPECIES = {
+  goldfish:   { name: "金鱼",     body: "#ff9a3c", deep: "#c85a00", light: "#ffe0b0", fin: "rgba(255,150,70,0.72)" },
+  neon_tetra: { name: "霓虹灯鱼", body: "#3aa0ff", deep: "#1a5aa8", light: "#bfe4ff", fin: "rgba(170,220,255,0.6)" },
+  angelfish:  { name: "神仙鱼",   body: "#e8c86a", deep: "#a8823a", light: "#f8ecc0", fin: "rgba(235,205,130,0.66)" },
+};
+
+// Static decor
+const decor = {
+  rays: Array.from({ length: 4 }, (_, i) => ({
+    x: 140 + i * 240 + Math.random() * 60, w: 60 + Math.random() * 70, ph: Math.random() * 6.28,
+  })),
+  plants: Array.from({ length: 10 }, (_, i) => ({
+    x: 24 + i * (W - 40) / 9 + Math.random() * 12,
+    h: 46 + Math.random() * 88, ph: Math.random() * 6.28,
+    hue: [158, 146, 132, 168][i % 4], segs: 5 + (i % 3),
+  })),
+  gravel: Array.from({ length: 70 }, () => ({
+    x: Math.random() * W, y: H - 6 - Math.random() * 9,
+    r: 1.2 + Math.random() * 2.2, a: 0.10 + Math.random() * 0.16,
+  })),
+  bubbles: Array.from({ length: 16 }, () => ({
+    x: Math.random() * W, y: Math.random() * H,
+    r: 1.4 + Math.random() * 2.6, sp: 12 + Math.random() * 26, ph: Math.random() * 6.28,
+  })),
+  // Caustic light patches on the sand
+  caustics: Array.from({ length: 7 }, () => ({
+    x: Math.random() * W, ph: Math.random() * 6.28, sp: 0.7 + Math.random() * 0.6,
+    rx: 30 + Math.random() * 45, ry: 8 + Math.random() * 8,
+  })),
+};
+
+const waterGrad = (() => {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#123a5e");
+  g.addColorStop(0.35, "#0d2b49");
+  g.addColorStop(0.75, "#081c33");
+  g.addColorStop(1, "#050f1f");
+  return g;
+})();
+
+// ── Water surface: layered smooth swells with skylight and ripples ──
+function drawSurface(now, light) {
+  const layers = [
+    { base: 4,  amp: 5.0, len: 620, spd: 0.35, ph: 0.0, a: 0.50, w: 2.6 },
+    { base: 9,  amp: 3.4, len: 410, spd: 0.55, ph: 1.9, a: 0.34, w: 1.9 },
+    { base: 14, amp: 2.4, len: 260, spd: 0.85, ph: 3.6, a: 0.22, w: 1.4 },
+    { base: 19, amp: 1.6, len: 160, spd: 1.25, ph: 5.1, a: 0.14, w: 1.0 },
+  ];
+  const t = now * 0.001;
+  ctx.save();
+
+  // Skylight glow at very top
+  const sky = ctx.createLinearGradient(0, 0, 0, 40);
+  sky.addColorStop(0, `rgba(140, 205, 250, ${0.22 * light})`);
+  sky.addColorStop(0.5, `rgba(120, 190, 240, ${0.07 * light})`);
+  sky.addColorStop(1, "rgba(120, 190, 240, 0)");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, 40);
+
+  for (const L of layers) {
+    ctx.beginPath();
+    ctx.strokeStyle = `rgba(175, 220, 255, ${L.a * light})`;
+    ctx.lineWidth = L.w;
+    ctx.lineCap = "round";
+    const step = 12;
+    let px = 0;
+    let py = L.base
+      + Math.sin(L.ph + t * L.spd) * L.amp
+      + Math.sin(L.ph * 2.3 + t * L.spd * 0.6) * L.amp * 0.35;
+    ctx.moveTo(px, py);
+    for (let x = step; x <= W + step; x += step) {
+      const y = L.base
+        + Math.sin(L.ph + t * L.spd + x * 6.283 / L.len) * L.amp
+        + Math.sin(L.ph * 2.3 + t * L.spd * 0.6 + x * 6.283 / (L.len * 3.1)) * L.amp * 0.35
+        + Math.sin(L.ph * 4.1 + t * L.spd * 1.7 + x * 6.283 / (L.len * 0.7)) * L.amp * 0.12;
+      // midpoint smoothing → organic curve
+      const mx = (px + x) / 2, my = (py + y) / 2;
+      ctx.quadraticCurveTo(px, py, mx, my);
+      px = x; py = y;
+    }
+    ctx.stroke();
+  }
+
+  // Sparkles drifting along crests
+  for (let i = 0; i < 12; i++) {
+    const sp = 0.35 + (i % 3) * 0.25;
+    const sx = ((i * 151.3 + t * 26 * sp) % (W + 60)) - 30;
+    const L = layers[i % layers.length];
+    const sy = L.base
+      + Math.sin(L.ph + t * L.spd + sx * 6.283 / L.len) * L.amp
+      + Math.sin(L.ph * 2.3 + t * L.spd * 0.6 + sx * 6.283 / (L.len * 3.1)) * L.amp * 0.35;
+    const tw = 0.5 + 0.5 * Math.sin(t * 3.4 + i * 2.1);
+    ctx.fillStyle = `rgba(215, 240, 255, ${tw * 0.55 * light})`;
+    ctx.beginPath();
+    ctx.ellipse(sx, sy - 1.5, 2.5 + tw * 2.5, 0.9, 0, 0, 6.283);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawScene(now) {
+  const light = state ? state.environment.light_level : 1;
+
+  ctx.fillStyle = waterGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // ── God rays ──
+  ctx.save();
+  ctx.globalCompositeOperation = "screen";
+  for (const r of decor.rays) {
+    const sway = Math.sin(now * 0.00028 + r.ph) * 34;
+    const g = ctx.createLinearGradient(r.x + sway, 0, r.x + sway + r.w * 0.7, H);
+    g.addColorStop(0, `rgba(150, 210, 250, ${0.055 * light})`);
+    g.addColorStop(0.7, `rgba(150, 210, 250, ${0.018 * light})`);
+    g.addColorStop(1, "rgba(150, 210, 250, 0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(r.x + sway - 14, 0);
+    ctx.lineTo(r.x + sway + r.w, 0);
+    ctx.lineTo(r.x + sway + r.w + 110, H);
+    ctx.lineTo(r.x + sway - 90, H);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  drawSurface(now, light);
+
+  // ── Plants ──
+  ctx.lineCap = "round";
+  for (const p of decor.plants) {
+    let px = p.x, py = H - 15;
+    for (let s = 1; s <= p.segs; s++) {
+      const ratio = s / p.segs;
+      const sway = Math.sin(now * 0.0011 + p.ph + ratio * 2.4) * 9 * ratio
+                 + Math.sin(now * 0.0007 + p.ph * 2) * 4 * ratio;
+      const nx = p.x + sway;
+      const ny = py - p.h / p.segs;
+      ctx.strokeStyle = `hsla(${p.hue}, 38%, ${26 + ratio * 8}%, 0.85)`;
+      ctx.lineWidth = Math.max(1.4, 6.5 * (1 - ratio));
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(nx, ny); ctx.stroke();
+      px = nx; py = ny;
+    }
+  }
+
+  // ── Sand ──
+  const sand = ctx.createLinearGradient(0, H - 20, 0, H);
+  sand.addColorStop(0, "#9c8a5e");
+  sand.addColorStop(1, "#6e5f40");
+  ctx.fillStyle = sand;
+  ctx.beginPath();
+  ctx.moveTo(0, H - 15);
+  for (let x = 0; x <= W; x += 50) ctx.lineTo(x, H - 15 + Math.sin(x * 0.045) * 3.5);
+  ctx.lineTo(W, H); ctx.lineTo(0, H);
+  ctx.closePath(); ctx.fill();
+
+  // Caustics on sand
+  ctx.save();
+  ctx.globalCompositeOperation = "screen";
+  for (const c of decor.caustics) {
+    const a = (0.5 + 0.5 * Math.sin(now * 0.001 * c.sp + c.ph)) * 0.10 * light;
+    ctx.fillStyle = `rgba(200, 235, 255, ${a})`;
+    ctx.beginPath();
+    ctx.ellipse(c.x + Math.sin(now * 0.0005 + c.ph) * 20, H - 12, c.rx, c.ry, 0, 0, 6.283);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  for (const g of decor.gravel) {
+    ctx.globalAlpha = g.a;
+    ctx.fillStyle = "#e8dcb8";
+    ctx.beginPath(); ctx.arc(g.x, g.y, g.r, 0, 6.283); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // ── Bubbles ──
+  for (const b of decor.bubbles) {
+    b.y -= b.sp * 0.016;
+    b.x += Math.sin(now * 0.0028 + b.ph) * 0.35;
+    if (b.y < -8) { b.y = H + 8; b.x = Math.random() * W; }
+    ctx.strokeStyle = "rgba(190, 225, 255, 0.30)";
+    ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.283); ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,0.22)";
+    ctx.beginPath(); ctx.arc(b.x - b.r * 0.3, b.y - b.r * 0.35, b.r * 0.3, 0, 6.283); ctx.fill();
+  }
+
+  // ── Food ──
+  if (state && state.food_positions) {
+    for (const [fx, fy] of state.food_positions) {
+      ctx.fillStyle = "#e6c877";
+      ctx.beginPath(); ctx.arc(fx, fy, 2.8, 0, 6.283); ctx.fill();
+      ctx.fillStyle = "rgba(255,240,190,0.55)";
+      ctx.beginPath(); ctx.arc(fx - 0.8, fy - 0.8, 1.1, 0, 6.283); ctx.fill();
+    }
+  }
+
+  // ── Shadows (all first, on sand) ──
+  if (state) {
+    const bottom = H - 13, maxH = H - 50;
+    for (const f of state.fish) {
+      const r = fishRender.get(f.id);
+      if (!r) continue;
+      const hr = Math.min(1, Math.max(0, (bottom - r.y) / maxH));
+      ctx.fillStyle = `rgba(0, 8, 20, ${0.24 * (1 - hr * 0.8)})`;
+      ctx.beginPath();
+      ctx.ellipse(r.x, bottom + hr * 4, f.size * (0.62 + hr * 0.5), f.size * (0.15 + hr * 0.09), 0, 0, 6.283);
+      ctx.fill();
+    }
+  }
+
+  // ── Fish ──
+  if (state) {
+    const dt = 1 / 60;
+    for (const f of state.fish) {
+      const r = fishRender.get(f.id);
+      if (!r) continue;
+      r.x += r.vx * dt; r.y += r.vy * dt;
+      r.x = Math.max(14, Math.min(W - 14, r.x));
+      r.y = Math.max(14, Math.min(H - 22, r.y));
+      drawFish(r.x, r.y, r.vx, r.vy, f, now);
+    }
+  }
+
+  // ── Vignette ──
+  const vg = ctx.createRadialGradient(W / 2, H * 0.45, H * 0.35, W / 2, H * 0.5, H * 0.92);
+  vg.addColorStop(0, "rgba(0,0,0,0)");
+  vg.addColorStop(1, "rgba(0,4,12,0.42)");
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, 0, W, H);
+}
+
+// ════════════════════════════════════════════════════════════
+// Fish rendering — parametric spine with traveling wave
+// ════════════════════════════════════════════════════════════
+function drawFish(x, y, vx, vy, f, now) {
+  const sp = SPECIES[f.species] || SPECIES.goldfish;
+  const S = f.size;
+  const angle = Math.atan2(vy, vx);
+  const speed = Math.hypot(vx, vy);
+  const freq = 0.006 + Math.min(speed / 110, 1) * 0.010;
+  const phase = now * freq + f.id * 2.1;
+  const amp = 0.05 + Math.min(speed / 140, 0.5) * 0.14;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+
+  const shape = SHAPES[f.species] || SHAPES.goldfish;
+  shape(S, phase, amp, sp);
+
+  ctx.restore();
+
+  // hunger marker — tiny warm dot, subtle
+  if (f.hunger > 60) {
+    const pulse = 0.45 + Math.sin(now * 0.005 + f.id) * 0.3;
+    ctx.fillStyle = `rgba(255, 130, 90, ${pulse})`;
+    ctx.beginPath(); ctx.arc(x, y - S - 9, 2.4, 0, 6.283); ctx.fill();
+  }
+}
+
+// Shared helpers ────────────────────────────────────────────
+function bodyPoints(L, halfH, phase, amp, n = 16) {
+  // Returns [topPoints, bottomPoints] along a flexing spine
+  const top = [], bot = [];
+  for (let i = 0; i <= n; i++) {
+    const s = i / n;                 // 0 nose → 1 tail
+    const px = L * (1 - 2 * s) * 0.5;   // from +L/2 to -L/2
+    const lateral = Math.sin(phase - s * 2.6) * amp * L * s; // wave grows toward tail
+    const w = Math.sin(Math.PI * Math.min(1, 0.15 + s * 0.92)) * halfH; // profile
+    top.push([px, lateral - w]);
+    bot.push([px, lateral + w]);
+  }
+  return [top, bot];
+}
+function fillBody(top, bot, grad) {
+  ctx.beginPath();
+  ctx.moveTo(top[0][0], top[0][1]);
+  for (let i = 1; i < top.length; i++) ctx.lineTo(top[i][0], top[i][1]);
+  for (let i = bot.length - 1; i >= 0; i--) ctx.lineTo(bot[i][0], bot[i][1]);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+}
+function eye(S, ex, ey, r) {
+  ctx.fillStyle = "#f8fbff";
+  ctx.beginPath(); ctx.arc(ex, ey, r, 0, 6.283); ctx.fill();
+  ctx.fillStyle = "#0b0f14";
+  ctx.beginPath(); ctx.arc(ex + r * 0.18, ey + r * 0.05, r * 0.58, 0, 6.283); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,0.92)";
+  ctx.beginPath(); ctx.arc(ex + r * 0.42, ey - r * 0.38, r * 0.26, 0, 6.283); ctx.fill();
+}
+function tailFan(rootX, rootY, len, spread, phase, sp, lobes = 2) {
+  ctx.fillStyle = sp.fin;
+  for (let k = 0; k < lobes; k++) {
+    const sgn = lobes === 1 ? 0 : (k === 0 ? -1 : 1);
+    const swing = Math.sin(phase) * spread * 0.5;
+    ctx.beginPath();
+    ctx.moveTo(rootX, rootY);
+    ctx.quadraticCurveTo(
+      rootX - len * 0.55, rootY + sgn * spread * 0.45 + swing * 0.6,
+      rootX - len, rootY + sgn * spread + swing
+    );
+    ctx.quadraticCurveTo(
+      rootX - len * 0.5, rootY + sgn * spread * 0.30 + swing * 0.4,
+      rootX, rootY
+    );
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+// ── Species shapes ──────────────────────────────────────────
+const SHAPES = {
+  // Goldfish: deep oval, flowing double tail, soft fins
+  goldfish(S, phase, amp, sp) {
+    const L = S * 1.75, hh = S * 0.52;
+    tailFan(-L * 0.48, 0, S * 1.1, S * 0.62, phase * 1.05, sp, 2);
+    // dorsal
+    ctx.fillStyle = sp.fin;
+    ctx.beginPath();
+    ctx.moveTo(-L * 0.05, -hh * 0.72);
+    ctx.quadraticCurveTo(-L * 0.02, -hh * 1.65, L * 0.24, -hh * 0.78);
+    ctx.closePath(); ctx.fill();
+    // body
+    const [top, bot] = bodyPoints(L, hh, phase, amp * 0.7);
+    const g = ctx.createLinearGradient(0, -hh, 0, hh);
+    g.addColorStop(0, sp.deep);
+    g.addColorStop(0.42, sp.body);
+    g.addColorStop(1, sp.light);
+    fillBody(top, bot, g);
+    // subtle pattern patch
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(top[0][0], top[0][1]);
+    for (let i = 1; i < top.length; i++) ctx.lineTo(top[i][0], top[i][1]);
+    for (let i = bot.length - 1; i >= 0; i--) ctx.lineTo(bot[i][0], bot[i][1]);
+    ctx.closePath(); ctx.clip();
+    ctx.fillStyle = "rgba(255,250,240,0.32)";
+    ctx.beginPath(); ctx.ellipse(-L * 0.1, hh * 0.3, L * 0.2, hh * 0.42, 0.25, 0, 6.283); ctx.fill();
+    ctx.restore();
+    // pectoral fin
+    ctx.fillStyle = sp.fin;
+    const pf = Math.sin(phase * 1.5) * 0.3;
+    ctx.beginPath();
+    ctx.moveTo(L * 0.12, hh * 0.3);
+    ctx.quadraticCurveTo(L * 0.02 + pf * S, hh * 1.25, -L * 0.16, hh * 0.45);
+    ctx.closePath(); ctx.fill();
+    // specular
+    ctx.fillStyle = "rgba(255,255,255,0.20)";
+    ctx.beginPath(); ctx.ellipse(L * 0.08, -hh * 0.28, L * 0.26, hh * 0.16, -0.08, 0, 6.283); ctx.fill();
+    eye(S, L * 0.33, -hh * 0.20, Math.max(2, S * 0.115));
+  },
+
+  // Neon tetra: slender, neon stripe, forked tail
+  neon_tetra(S, phase, amp, sp) {
+    const L = S * 2.05, hh = S * 0.30;
+    tailFan(-L * 0.46, 0, S * 0.62, S * 0.44, phase * 1.3, sp, 2);
+    ctx.fillStyle = sp.fin;
+    ctx.beginPath();  // small dorsal
+    ctx.moveTo(-L * 0.02, -hh * 0.9);
+    ctx.quadraticCurveTo(0, -hh * 1.75, L * 0.18, -hh * 0.9);
+    ctx.closePath(); ctx.fill();
+    const [top, bot] = bodyPoints(L, hh, phase, amp);
+    const g = ctx.createLinearGradient(0, -hh, 0, hh);
+    g.addColorStop(0, "#2f6fae");
+    g.addColorStop(0.42, "#9cc8e0");
+    g.addColorStop(1, "#e2f2fa");
+    fillBody(top, bot, g);
+    // neon stripes (clip to body)
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(top[0][0], top[0][1]);
+    for (let i = 1; i < top.length; i++) ctx.lineTo(top[i][0], top[i][1]);
+    for (let i = bot.length - 1; i >= 0; i--) ctx.lineTo(bot[i][0], bot[i][1]);
+    ctx.closePath(); ctx.clip();
+    const stripe = ctx.createLinearGradient(-L * 0.5, 0, L * 0.5, 0);
+    stripe.addColorStop(0, "rgba(255,60,70,0.95)");
+    stripe.addColorStop(0.42, "rgba(255,60,70,0.92)");
+    stripe.addColorStop(0.55, "rgba(60,200,255,0.95)");
+    stripe.addColorStop(1, "rgba(60,200,255,0.92)");
+    ctx.fillStyle = stripe;
+    ctx.fillRect(-L, -hh * 0.22, L * 2, hh * 0.44);
+    ctx.globalCompositeOperation = "screen";
+    ctx.fillStyle = "rgba(90,215,255,0.30)";
+    ctx.fillRect(L * 0.02, -hh * 0.2, L * 0.5, hh * 0.4);
+    ctx.restore();
+    // pectoral
+    ctx.fillStyle = "rgba(190,230,255,0.45)";
+    const pf = Math.sin(phase * 1.6) * 0.35;
+    ctx.beginPath();
+    ctx.moveTo(L * 0.14, hh * 0.4);
+    ctx.quadraticCurveTo(L * 0.06 + pf * S, hh * 1.5, -L * 0.1, hh * 0.5);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.28)";
+    ctx.beginPath(); ctx.ellipse(L * 0.1, -hh * 0.3, L * 0.28, hh * 0.18, 0, 0, 6.283); ctx.fill();
+    eye(S, L * 0.34, -hh * 0.25, Math.max(1.7, S * 0.095));
+  },
+
+  // Angelfish: tall disc, long streamers, vertical bars
+  angelfish(S, phase, amp, sp) {
+    const L = S * 1.25, hh = S * 0.80;
+    // long dorsal & anal streamers
+    ctx.fillStyle = sp.fin;
+    const sw = Math.sin(phase) * S * 0.16;
+    ctx.beginPath();
+    ctx.moveTo(-L * 0.16, -hh * 0.72);
+    ctx.quadraticCurveTo(-L * 0.5, -hh * 1.75 + sw, -L * 0.95, -hh * 2.0 + sw * 1.4);
+    ctx.quadraticCurveTo(-L * 0.42, -hh * 1.15, L * 0.10, -hh * 0.78);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-L * 0.16, hh * 0.72);
+    ctx.quadraticCurveTo(-L * 0.5, hh * 1.75 - sw, -L * 0.95, hh * 2.0 - sw * 1.4);
+    ctx.quadraticCurveTo(-L * 0.42, hh * 1.15, L * 0.10, hh * 0.78);
+    ctx.closePath(); ctx.fill();
+    // tail
+    tailFan(-L * 0.44, 0, S * 0.52, S * 0.50, phase * 0.9, sp, 1);
+    // disc body
+    const [top, bot] = bodyPoints(L, hh, phase, amp * 0.55, 20);
+    const g = ctx.createLinearGradient(0, -hh, 0, hh);
+    g.addColorStop(0, sp.deep);
+    g.addColorStop(0.5, sp.body);
+    g.addColorStop(1, sp.light);
+    fillBody(top, bot, g);
+    // vertical bars
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(top[0][0], top[0][1]);
+    for (let i = 1; i < top.length; i++) ctx.lineTo(top[i][0], top[i][1]);
+    for (let i = bot.length - 1; i >= 0; i--) ctx.lineTo(bot[i][0], bot[i][1]);
+    ctx.closePath(); ctx.clip();
+    ctx.fillStyle = "rgba(50,40,15,0.40)";
+    for (const bx of [L * 0.22, -L * 0.05, -L * 0.3]) {
+      ctx.beginPath();
+      ctx.ellipse(bx, 0, L * 0.075, hh * 1.1, 0, 0, 6.283);
+      ctx.fill();
+    }
+    ctx.restore();
+    // pectoral
+    ctx.fillStyle = "rgba(240,215,150,0.5)";
+    const pf = Math.sin(phase * 1.2) * 0.28;
+    ctx.beginPath();
+    ctx.moveTo(L * 0.16, hh * 0.16);
+    ctx.quadraticCurveTo(L * 0.05 + pf * S, hh * 0.85, -L * 0.12, hh * 0.4);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.16)";
+    ctx.beginPath(); ctx.ellipse(0, -hh * 0.3, L * 0.30, hh * 0.18, 0, 0, 6.283); ctx.fill();
+    eye(S, L * 0.32, -hh * 0.22, Math.max(2, S * 0.095));
+  },
+};
+
+// Render loop
+function loop(now) {
+  drawScene(now);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// click to feed
+canvas.addEventListener("click", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * (W / rect.width);
+  const y = (e.clientY - rect.top) * (H / rect.height);
+  api("/api/feed", { amount: 3, x });
+  log(`投食 @ ${x | 0}, ${y | 0}`);
+});
+
+// ════════════════════════════════════════════════════════════
+// UI
+// ════════════════════════════════════════════════════════════
+function syncMetrics() {
+  if (!state) return;
+  document.getElementById("mFish").textContent = state.fish_count;
+  document.getElementById("mFood").textContent = state.food_count;
+  document.getElementById("mHungry").textContent =
+    state.fish.filter(f => f.state === "hungry").length;
+  const up = state.uptime;
+  document.getElementById("mUp").textContent =
+    up > 3600 ? `${(up / 3600).toFixed(1)}h`
+      : up > 60 ? `${(up / 60).toFixed(0)}m`
+      : `${up | 0}s`;
+
+  const list = document.getElementById("fishList");
+  if (!state.fish.length) {
+    list.innerHTML = `<div class="empty">鱼缸里还没有鱼</div>`;
+    return;
+  }
+  list.innerHTML = state.fish.map(f => {
+    const c = (SPECIES[f.species] || SPECIES.goldfish).body;
+    return `<div class="frow">
+      <span class="swatch" style="background:${c};box-shadow:0 0 8px ${c}55"></span>
+      <span class="fname">${(SPECIES[f.species] || {}).name || f.species}</span>
+      <span class="fid">#${f.id}</span>
+      <div class="bar"><i style="width:${f.hunger}%"></i></div>
+      <span class="fpct">${f.hunger | 0}%</span>
+    </div>`;
+  }).join("");
+}
+
+async function api(path, body) {
+  const r = await fetch(path, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body || {})
+  });
+  return r.json();
+}
+const feed = async (n) => { await api("/api/feed", { amount: n }); log(`投食 ${n} 份`); };
+const clearFood = async () => { await api("/api/food/clear"); log("清空食物"); };
+const addFish = async (s) => { await api("/api/fish/add", { species: s, count: 1 }); log(`添加 ${(SPECIES[s] || {}).name || s}`); };
+const removeLast = async () => {
+  if (!state || !state.fish.length) return;
+  const f = state.fish[state.fish.length - 1];
+  await api("/api/fish/remove", { fish_id: f.id });
+  log(`移除 #${f.id}`);
+};
+const clearFish = async () => {
+  if (!confirm("确定清空所有鱼？")) return;
+  await api("/api/fish/clear"); log("清空鱼群");
+};
+const setSpeed = async (v) => {
+  document.getElementById("speedOut").textContent = `${parseFloat(v).toFixed(1)}×`;
+  document.getElementById("speed").style.setProperty("--p", ((v - 0.2) / 2.3 * 100) + "%");
+  await api("/api/config", { speed_scale: parseFloat(v) });
+};
+const setLight = async (v) => {
+  document.getElementById("lightOut").textContent = `${(v * 100) | 0}%`;
+  document.getElementById("light").style.setProperty("--p", (v * 100) + "%");
+  await api("/api/config", { light_level: parseFloat(v) });
+};
+function log(msg) {
+  const el = document.getElementById("log");
+  const t = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const d = document.createElement("div");
+  d.textContent = `${t}  ${msg}`;
+  el.prepend(d);
+  while (el.children.length > 40) el.lastChild.remove();
+}
+
+// init
+(async () => {
+  const species = await (await fetch("/api/species")).json();
+  document.getElementById("speciesBtns").innerHTML = species.map(s => {
+    const c = (SPECIES[s.key] || {}).body || "#888";
+    return `<button class="species-btn" onclick="addFish('${s.key}')">
+      <span class="swatch" style="background:${c}"></span>${s.name}</button>`;
+  }).join("");
+  document.getElementById("speed").style.setProperty("--p", ((1.0 - 0.2) / 2.3 * 100) + "%");
+  document.getElementById("light").style.setProperty("--p", "100%");
+  connect();
+})();
+</script>
+</body>
+</html>

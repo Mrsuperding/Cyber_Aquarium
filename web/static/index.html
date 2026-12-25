@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#050810">
+<title>Cyber Aquarium</title>
+<style>
+  :root {
+    --ink: #f5f5f7;
+    --ink-2: #a1a1a6;
+    --ink-3: #6e6e73;
+    --bg: #000;
+    --material: rgba(28, 28, 30, 0.72);
+    --material-2: rgba(44, 44, 46, 0.6);
+    --hairline: rgba(255, 255, 255, 0.08);
+    --accent: #0a84ff;
+    --accent-soft: rgba(10, 132, 255, 0.12);
+    --green: #30d158;
+    --red: #ff453a;
+    --radius-l: 26px;
+    --radius-m: 18px;
+    --radius-s: 12px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+                 "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: #050810;
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 40px 24px 64px;
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.01em;
+  }
+  /* ambient glow behind everything */
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(900px 500px at 50% -10%, rgba(10, 132, 255, 0.10), transparent 70%),
+      radial-gradient(700px 500px at 85% 100%, rgba(90, 200, 250, 0.05), transparent 70%);
+  }
+
+  .page { position: relative; z-index: 1; max-width: 1240px; margin: 0 auto; }
+
+  /* ── Header ── */
+  header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 32px; padding: 0 4px; }
+  .title-block h1 {
+    font-size: clamp(28px, 4vw, 40px); font-weight: 700; letter-spacing: -0.03em;
+    background: linear-gradient(180deg, #fff 30%, rgba(255,255,255,0.62));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    line-height: 1.1;
+  }
+  .title-block p { color: var(--ink-3); font-size: 14px; margin-top: 6px; font-weight: 400; letter-spacing: 0; }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 16px; border-radius: 100px;
+    background: var(--material); border: 1px solid var(--hairline);
+    backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%);
+    font-size: 13px; font-weight: 500; color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); transition: background .4s; }
+  .dot.on { background: var(--green); box-shadow: 0 0 10px rgba(48,209,88,.6); }
+
+  /* ── Layout ── */
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) 348px; gap: 24px; align-items: start; }
+  @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+
+  /* ── Tank card ── */
+  .tank-card {
+    position: relative; border-radius: var(--radius-l); overflow: hidden;
+    background: #061021;
+    box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255,255,255,0.06);
+    isolation: isolate;
+  }
+  canvas#tank { width: 100%; display: block; cursor: crosshair; }
+  .tank-sheen {
+    position: absolute; inset: 0; pointer-events: none; border-radius: var(--radius-l);
+    background:
+      linear-gradient(115deg, transparent 42%, rgba(255,255,255,0.035) 47%, transparent 52%);
+    box-shadow: inset 0 0 80px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.10);
+  }
+  .tank-caption {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px 18px;
+    background: linear-gradient(180deg, transparent, rgba(0,0,0,0.55));
+    pointer-events: none;
+  }
+  .tank-caption .hint { font-size: 12px; color: rgba(255,255,255,0.45); letter-spacing: 0; }
+
+  /* metric strip inside tank */
+  .metrics { display: flex; gap: 8px; pointer-events: auto; }
+  .metric {
+    min-width: 64px; padding: 8px 12px; border-radius: 12px;
+    background: rgba(20,24,32,0.55); border: 1px solid rgba(255,255,255,0.10);
+    backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%);
+    text-align: center;
+  }
+  .metric b { display: block; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .metric span { font-size: 10px; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.08em; }
+
+  /* ── Side panel ── */
+  .panel { display: flex; flex-direction: column; gap: 16px; }
+  .card {
+    background: var(--material); border: 1px solid var(--hairline);
+    border-radius: var(--radius-m); padding: 20px;
+    backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%);
+    box-shadow: 0 12px 40px -12px rgba(0,0,0,0.6);
+  }
+  .card h2 {
+    font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--ink-3); margin-bottom: 16px;
+  }
+
+  /* ── Buttons ── */
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  button {
+    font-family: inherit; font-size: 14px; font-weight: 500; letter-spacing: -0.01em;
+    color: var(--ink); background: var(--material-2);
+    border: 1px solid var(--hairline); border-radius: 100px;
+    padding: 10px 20px; cursor: pointer;
+    transition: transform .18s cubic-bezier(.2,.7,.3,1), background .18s, opacity .18s;
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  }
+  button:hover { background: rgba(70,70,74,0.72); }
+  button:active { transform: scale(0.96); }
+  button.primary { background: var(--accent); border-color: transparent; color: #fff; }
+  button.primary:hover { background: #3395ff; }
+  button.danger { color: var(--red); }
+  button.danger:hover { background: rgba(255,69,58,0.14); }
+  .species-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .species-btn { font-size: 13px; padding: 8px 16px; display: inline-flex; align-items: center; gap: 8px; }
+  .swatch { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+  /* ── Fish list ── */
+  .fish-scroll { max-height: 224px; overflow-y: auto; margin: -6px -8px -6px 0; padding-right: 8px; }
+  .fish-scroll::-webkit-scrollbar { width: 3px; }
+  .fish-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 2px; }
+  .frow {
+    display: flex; align-items: center; gap: 12px;
+    padding: 9px 4px; font-size: 13px; letter-spacing: 0;
+  }
+  .frow + .frow { border-top: 1px solid rgba(255,255,255,0.045); }
+  .frow .fname { flex: 1; color: var(--ink); font-weight: 400; }
+  .frow .fid { color: var(--ink-3); font-variant-numeric: tabular-nums; font-size: 12px; }
+  .bar { width: 56px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.10); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--green), #ffd60a, var(--red)); transition: width .6s cubic-bezier(.2,.7,.3,1); }
+  .fpct { width: 34px; text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; font-size: 12px; }
+  .empty { color: var(--ink-3); font-size: 13px; padding: 12px 0; text-align: center; }
+
+  /* ── Sliders (iOS style) ── */
+  .slider-block { display: flex; flex-direction: column; gap: 18px; }
+  .srow { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+  .srow label { font-size: 13px; color: var(--ink-2); width: 44px; flex-shrink: 0; letter-spacing: 0; }
+  .srow output { font-size: 13px; color: var(--ink-2); width: 46px; text-align: right; font-variant-numeric: tabular-nums; }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; flex: 1; height: 4px; border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent) 0%, var(--accent) var(--p,50%), rgba(255,255,255,0.12) var(--p,50%));
+    outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
+    background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.5), 0 0 0 0.5px rgba(0,0,0,0.1);
+    cursor: pointer; transition: transform .15s;
+  }
+  input[type=range]:active::-webkit-slider-thumb { transform: scale(1.12); }
+  input[type=range]::-moz-range-thumb {
+    width: 22px; height: 22px; border: none; border-radius: 50%; background: #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.5); cursor: pointer;
+  }
+
+  /* ── Log ── */
+  .log {
+    max-height: 96px; overflow-y: auto; font-size: 12px; color: var(--ink-3);
+    display: flex; flex-direction: column; gap: 3px; letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .log::-webkit-scrollbar { width: 3px; }
+  .log::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 2px; }
+
+  @media (max-width: 600px) {
+    body { padding: 24px 14px 48px; }
+    header { flex-direction: column; align-items: flex-start; gap: 16px; }
+    .metrics { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <div class="title-block">
+      <h1>Cyber Aquarium</h1>
+      <p>你的桌面生态鱼缸 · 局域网控制</p>
+    </div>
+    <div class="status-pill"><span class="dot" id="dot"></span><span id="connText">正在连接</span></div>
+  </header>
+
+  <div class="grid">
+    <!-- ───── Tank ───── -->
+    <section class="tank-card">
+      <canvas id="tank" width="960" height="600"></canvas>
+      <div class="tank-sheen"></div>
+      <div class="tank-caption">
+        <span class="hint">轻点水面投食</span>
+        <div class="metrics">
+          <div class="metric"><b id="mFish">–</b><span>鱼</span></div>
+          <div class="metric"><b id="mFood">–</b><span>食物</span></div>
+          <div class="metric"><b id="mHungry">–</b><span>饥饿</span></div>
+          <div class="metric"><b id="mUp">–</b><span>运行</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───── Controls ───── -->
+    <aside class="panel">
+
+      <div class="card">
+        <h2>喂食</h2>
+        <div class="btn-row">
+          <button class="primary" onclick="feed(5)">投食 5 份</button>
+          <button onclick="feed(15)">15 份</button>
+          <button class="danger" onclick="clearFood()">清空</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>鱼群</h2>
+        <div class="species-btns" id="speciesBtns"></div>
+        <div class="btn-row">
+          <button class="danger" onclick="removeLast()">移除一条</button>
+          <button class="danger" onclick="clearFish()">清空鱼群</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>鱼群详情</h2>
+        <div class="fish-scroll" id="fishList"></div>
+      </div>
+
+      <div class="card">
+        <h2>环境</h2>
+        <div class="slider-block">
+          <div class="srow">
+            <label>游速</label>
+            <input type="range" id="speed" min="0.2" max="2.5" step="0.1" value="1.0" oninput="setSpeed(this.value)">
+            <output id="speedOut">1.0×</output>
+          </div>
+          <div class="srow">
+            <label>光照</label>
+            <input type="range" id="light" min="0" max="1" step="0.05" value="1.0" oninput="setLight(this.value)">
+            <output id="lightOut">100%</output>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>动态</h2>
+        <div class="log" id="log"></div>
+      </div>
+
+    </aside>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+// State & socket
+// ════════════════════════════════════════════════════════════
+let ws = null;
+let state = null;
+const fishRender = new Map();   // id → predicted {x,y,vx,vy}
+
+function connect() {
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  ws = new WebSocket(`${proto}://${location.host}/ws`);
+  ws.onopen = () => {
+    document.getElementById("dot").classList.add("on");
+    document.getElementById("connText").textContent = "已连接";
+  };
+  ws.onclose = () => {
+    document.getElementById("dot").classList.remove("on");
+    document.getElementById("connText").textContent = "重连中";
+    setTimeout(connect, 2000);
+  };
+  ws.onmessage = (e) => {
+    const s = JSON.parse(e.data);
+    state = s;
+    const seen = new Set();
+    for (const f of s.fish) {
+      seen.add(f.id);
+      const r = fishRender.get(f.id);
+      if (r) {
+        // smooth reconcile toward server truth
+        const k = 0.3;
+        r.x += (f.x - r.x) * k;
+        r.y += (f.y - r.y) * k;
+        r.vx += (f.vx - r.vx) * k;
+        r.vy += (f.vy - r.vy) * k;
+      } else {
+        fishRender.set(f.id, { x: f.x, y: f.y, vx: f.vx, vy: f.vy });
+      }
+    }
+    for (const id of fishRender.keys()) if (!seen.has(id)) fishRender.delete(id);
+    syncMetrics();
+  };
+}
+
+// ════════════════════════════════════════════════════════════
+// Canvas
+// ════════════════════════════════════════════════════════════
+const canvas = document.getElementById("tank");
+const ctx = canvas.getContext("2d");
+const W = canvas.width, H = canvas.height;
+
+const SPECIES = {
+  goldfish:   { name: "金鱼",     body: "#ff9a3c", deep: "#c85a00", light: "#ffe0b0", fin: "rgba(255,150,70,0.72)" },
+  neon_tetra: { name: "霓虹灯鱼", body: "#3aa0ff", deep: "#1a5aa8", light: "#bfe4ff", fin: "rgba(170,220,255,0.6)" },
+  angelfish:  { name: "神仙鱼",   body: "#e8c86a", deep: "#a8823a", light: "#f8ecc0", fin: "rgba(235,205,130,0.66)" },
+};
+
+// Static decor
+const decor = {
+  rays: Array.from({ length: 4 }, (_, i) => ({
+    x: 140 + i * 240 + Math.random() * 60, w: 60 + Math.random() * 70, ph: Math.random() * 6.28,
+  })),
+  plants: Array.from({ length: 10 }, (_, i) => ({
+    x: 24 + i * (W - 40) / 9 + Math.random() * 12,
+    h: 46 + Math.random() * 88, ph: Math.random() * 6.28,
+    hue: [158, 146, 132, 168][i % 4], segs: 5 + (i % 3),
+  })),
+  gravel: Array.from({ length: 70 }, () => ({
+    x: Math.random() * W, y: H - 6 - Math.random() * 9,
+    r: 1.2 + Math.random() * 2.2, a: 0.10 + Math.random() * 0.16,
+  })),
+  bubbles: Array.from({ length: 16 }, () => ({
+    x: Math.random() * W, y: Math.random() * H,
+    r: 1.4 + Math.random() * 2.6, sp: 12 + Math.random() * 26, ph: Math.random() * 6.28,
+  })),
+  // Caustic light patches on the sand
+  caustics: Array.from({ length: 7 }, () => ({
+    x: Math.random() * W, ph: Math.random() * 6.28, sp: 0.7 + Math.random() * 0.6,
+    rx: 30 + Math.random() * 45, ry: 8 + Math.random() * 8,
+  })),
+};
+
+const waterGrad = (() => {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#123a5e");
+  g.addColorStop(0.35, "#0d2b49");
+  g.addColorStop(0.75, "#081c33");
+  g.addColorStop(1, "#050f1f");
+  return g;
+})();
+
+// ── Water surface: layered smooth swells with skylight and ripples ──
+function drawSurface(now, light) {
+  const layers = [
+    { base: 4,  amp: 5.0, len: 620, spd: 0.35, ph: 0.0, a: 0.50, w: 2.6 },
+    { base: 9,  amp: 3.4, len: 410, spd: 0.55, ph: 1.9, a: 0.34, w: 1.9 },
+    { base: 14, amp: 2.4, len: 260, spd: 0.85, ph: 3.6, a: 0.22, w: 1.4 },
+    { base: 19, amp: 1.6, len: 160, spd: 1.25, ph: 5.1, a: 0.14, w: 1.0 },
+  ];
+  const t = now * 0.001;
+  ctx.save();
+
+  // Skylight glow at very top
+  const sky = ctx.createLinearGradient(0, 0, 0, 40);
+  sky.addColorStop(0, `rgba(140, 205, 250, ${0.22 * light})`);
+  sky.addColorStop(0.5, `rgba(120, 190, 240, ${0.07 * light})`);
+  sky.addColorStop(1, "rgba(120, 190, 240, 0)");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, 40);
+
+  for (const L of layers) {
+    ctx.beginPath();
+    ctx.strokeStyle = `rgba(175, 220, 255, ${L.a * light})`;
+    ctx.lineWidth = L.w;
+    ctx.lineCap = "round";
+    const step = 12;
+    let px = 0;
+    let py = L.base
+      + Math.sin(L.ph + t * L.spd) * L.amp
+      + Math.sin(L.ph * 2.3 + t * L.spd * 0.6) * L.amp * 0.35;
+    ctx.moveTo(px, py);
+    for (let x = step; x <= W + step; x += step) {
+      const y = L.base
+        + Math.sin(L.ph + t * L.spd + x * 6.283 / L.len) * L.amp
+        + Math.sin(L.ph * 2.3 + t * L.spd * 0.6 + x * 6.283 / (L.len * 3.1)) * L.amp * 0.35
+        + Math.sin(L.ph * 4.1 + t * L.spd * 1.7 + x * 6.283 / (L.len * 0.7)) * L.amp * 0.12;
+      // midpoint smoothing → organic curve
+      const mx = (px + x) / 2, my = (py + y) / 2;
+      ctx.quadraticCurveTo(px, py, mx, my);
+      px = x; py = y;
+    }
+    ctx.stroke();
+  }
+
+  // Sparkles drifting along crests
+  for (let i = 0; i < 12; i++) {
+    const sp = 0.35 + (i % 3) * 0.25;
+    const sx = ((i * 151.3 + t * 26 * sp) % (W + 60)) - 30;
+    const L = layers[i % layers.length];
+    const sy = L.base
+      + Math.sin(L.ph + t * L.spd + sx * 6.283 / L.len) * L.amp
+      + Math.sin(L.ph * 2.3 + t * L.spd * 0.6 + sx * 6.283 / (L.len * 3.1)) * L.amp * 0.35;
+    const tw = 0.5 + 0.5 * Math.sin(t * 3.4 + i * 2.1);
+    ctx.fillStyle = `rgba(215, 240, 255, ${tw * 0.55 * light})`;
+    ctx.beginPath();
+    ctx.ellipse(sx, sy - 1.5, 2.5 + tw * 2.5, 0.9, 0, 0, 6.283);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawScene(now) {
+  const light = state ? state.environment.light_level : 1;
+
+  ctx.fillStyle = waterGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // ── God rays ──
+  ctx.save();
+  ctx.globalCompositeOperation = "screen";
+  for (const r of decor.rays) {
+    const sway = Math.sin(now * 0.00028 + r.ph) * 34;
+    const g = ctx.createLinearGradient(r.x + sway, 0, r.x + sway + r.w * 0.7, H);
+    g.addColorStop(0, `rgba(150, 210, 250, ${0.055 * light})`);
+    g.addColorStop(0.7, `rgba(150, 210, 250, ${0.018 * light})`);
+    g.addColorStop(1, "rgba(150, 210, 250, 0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(r.x + sway - 14, 0);
+    ctx.lineTo(r.x + sway + r.w, 0);
+    ctx.lineTo(r.x + sway + r.w + 110, H);
+    ctx.lineTo(r.x + sway - 90, H);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  drawSurface(now, light);
+
+  // ── Plants ──
+  ctx.lineCap = "round";
+  for (const p of decor.plants) {
+    let px = p.x, py = H - 15;
+    for (let s = 1; s <= p.segs; s++) {
+      const ratio = s / p.segs;
+      const sway = Math.sin(now * 0.0011 + p.ph + ratio * 2.4) * 9 * ratio
+                 + Math.sin(now * 0.0007 + p.ph * 2) * 4 * ratio;
+      const nx = p.x + sway;
+      const ny = py - p.h / p.segs;
+      ctx.strokeStyle = `hsla(${p.hue}, 38%, ${26 + ratio * 8}%, 0.85)`;
+      ctx.lineWidth = Math.max(1.4, 6.5 * (1 - ratio));
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(nx, ny); ctx.stroke();
+      px = nx; py = ny;
+    }
+  }
+
+  // ── Sand ──
+  const sand = ctx.createLinearGradient(0, H - 20, 0, H);
+  sand.addColorStop(0, "#9c8a5e");
+  sand.addColorStop(1, "#6e5f40");
+  ctx.fillStyle = sand;
+  ctx.beginPath();
+  ctx.moveTo(0, H - 15);
+  for (let x = 0; x <= W; x += 50) ctx.lineTo(x, H - 15 + Math.sin(x * 0.045) * 3.5);
+  ctx.lineTo(W, H); ctx.lineTo(0, H);
+  ctx.closePath(); ctx.fill();
+
+  // Caustics on sand
+  ctx.save();
+  ctx.globalCompositeOperation = "screen";
+  for (const c of decor.caustics) {
+    const a = (0.5 + 0.5 * Math.sin(now * 0.001 * c.sp + c.ph)) * 0.10 * light;
+    ctx.fillStyle = `rgba(200, 235, 255, ${a})`;
+    ctx.beginPath();
+    ctx.ellipse(c.x + Math.sin(now * 0.0005 + c.ph) * 20, H - 12, c.rx, c.ry, 0, 0, 6.283);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  for (const g of decor.gravel) {
+    ctx.globalAlpha = g.a;
+    ctx.fillStyle = "#e8dcb8";
+    ctx.beginPath(); ctx.arc(g.x, g.y, g.r, 0, 6.283); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // ── Bubbles ──
+  for (const b of decor.bubbles) {
+    b.y -= b.sp * 0.016;
+    b.x += Math.sin(now * 0.0028 + b.ph) * 0.35;
+    if (b.y < -8) { b.y = H + 8; b.x = Math.random() * W; }
+    ctx.strokeStyle = "rgba(190, 225, 255, 0.30)";
+    ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.283); ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,0.22)";
+    ctx.beginPath(); ctx.arc(b.x - b.r * 0.3, b.y - b.r * 0.35, b.r * 0.3, 0, 6.283); ctx.fill();
+  }
+
+  // ── Food ──
+  if (state && state.food_positions) {
+    for (const [fx, fy] of state.food_positions) {
+      ctx.fillStyle = "#e6c877";
+      ctx.beginPath(); ctx.arc(fx, fy, 2.8, 0, 6.283); ctx.fill();
+      ctx.fillStyle = "rgba(255,240,190,0.55)";
+      ctx.beginPath(); ctx.arc(fx - 0.8, fy - 0.8, 1.1, 0, 6.283); ctx.fill();
+    }
+  }
+
+  // ── Shadows (all first, on sand) ──
+  if (state) {
+    const bottom = H - 13, maxH = H - 50;
+    for (const f of state.fish) {
+      const r = fishRender.get(f.id);
+      if (!r) continue;
+      const hr = Math.min(1, Math.max(0, (bottom - r.y) / maxH));
+      ctx.fillStyle = `rgba(0, 8, 20, ${0.24 * (1 - hr * 0.8)})`;
+      ctx.beginPath();
+      ctx.ellipse(r.x, bottom + hr * 4, f.size * (0.62 + hr * 0.5), f.size * (0.15 + hr * 0.09), 0, 0, 6.283);
+      ctx.fill();
+    }
+  }
+
+  // ── Fish ──
+  if (state) {
+    const dt = 1 / 60;
+    for (const f of state.fish) {
+      const r = fishRender.get(f.id);
+      if (!r) continue;
+      r.x += r.vx * dt; r.y += r.vy * dt;
+      r.x = Math.max(14, Math.min(W - 14, r.x));
+      r.y = Math.max(14, Math.min(H - 22, r.y));
+      drawFish(r.x, r.y, r.vx, r.vy, f, now);
+    }
+  }
+
+  // ── Vignette ──
+  const vg = ctx.createRadialGradient(W / 2, H * 0.45, H * 0.35, W / 2, H * 0.5, H * 0.92);
+  vg.addColorStop(0, "rgba(0,0,0,0)");
+  vg.addColorStop(1, "rgba(0,4,12,0.42)");
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, 0, W, H);
+}
+
+// ════════════════════════════════════════════════════════════
+// Fish rendering — parametric spine with traveling wave
+// ════════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════
+// Fish rendering — bezier outlines, layered shading, traveling-wave swim
+// ════════════════════════════════════════════════════════════
+// Each fish is drawn nose-right in local space, then rotated to its heading.
+// Layers (back to front): fins → body → markings → fin rays → highlights → outline.
+
+function drawFish(x, y, vx, vy, f, now) {
+  const S = f.size;
+  const angle = Math.atan2(vy, vx);
+  const speed = Math.hypot(vx, vy);
+  // Swim wave: faster fish beat faster with a smaller amplitude
+  const t = now * 0.001;
+  const beat = t * (3.2 + Math.min(speed / 90, 1) * 5.5) + f.id * 1.9;
+  const sway = Math.sin(beat) * (0.10 + Math.min(speed / 130, 1) * 0.10);   // tail swing, in units of S
+  const tilt = Math.sin(beat - 0.9) * 0.035;                                 // body counter-rotation
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle + tilt);
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+
+  const painter = PAINTERS[f.species] || PAINTERS.goldfish;
+  painter(S, sway, beat, f);
+
+  ctx.restore();
+
+  // hunger marker — small warm dot above the fish
+  if (f.hunger > 60) {
+    const pulse = 0.45 + Math.sin(now * 0.005 + f.id) * 0.3;
+    ctx.fillStyle = `rgba(255, 130, 90, ${pulse})`;
+    ctx.beginPath(); ctx.arc(x, y - S - 9, 2.4, 0, 6.283); ctx.fill();
+  }
+}
+
+// ── Path helpers ─────────────────────────────────────────────
+// All coordinates are in "fish units": 1 = S (the fish's size).
+function P(x, y) { return [x, y]; }
+function path(points, close = true) {
+  // Smooth polyline through points using Catmull-Rom → cubic bezier.
+  ctx.beginPath();
+  const n = points.length;
+  ctx.moveTo(points[0][0], points[0][1]);
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = points[Math.max(0, i - 1)], p1 = points[i];
+    const p2 = points[i + 1], p3 = points[Math.min(n - 1, i + 2)];
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    ctx.bezierCurveTo(c1[0], c1[1], c2[0], c2[1], p2[0], p2[1]);
+  }
+  if (close) ctx.closePath();
+}
+function fill(points, style) { path(points); ctx.fillStyle = style; ctx.fill(); }
+function stroke(points, style, w) { path(points, false); ctx.strokeStyle = style; ctx.lineWidth = w; ctx.stroke(); }
+function mirror(points) { return points.map(([x, y]) => [x, -y]); }
+function vGrad(top, bottom, y0, y1) {
+  const g = ctx.createLinearGradient(0, y0, 0, y1);
+  g.addColorStop(0, top); g.addColorStop(1, bottom);
+  return g;
+}
+function clipTo(points) { path(points); ctx.clip(); }
+
+// Fin with soft translucency and radiating rays
+function fin(points, color, rays, alpha = 0.62) {
+  ctx.save();
+  path(points);
+  ctx.fillStyle = color;
+  ctx.globalAlpha = alpha;
+  ctx.fill();
+  ctx.clip();
+  ctx.globalAlpha = alpha * 0.55;
+  ctx.strokeStyle = "rgba(255,255,255,0.55)";
+  ctx.lineWidth = 0.018;
+  for (const [ax, ay, bx, by] of rays) {
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+  }
+  ctx.restore();
+  path(points);
+  ctx.strokeStyle = color;
+  ctx.globalAlpha = alpha * 0.9;
+  ctx.lineWidth = 0.022;
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+function eyeAt(ex, ey, r, ring = "rgba(255,235,200,0.9)") {
+  ctx.fillStyle = ring;
+  ctx.beginPath(); ctx.arc(ex, ey, r * 1.25, 0, 6.283); ctx.fill();
+  ctx.fillStyle = "#f6fbff";
+  ctx.beginPath(); ctx.arc(ex, ey, r, 0, 6.283); ctx.fill();
+  ctx.fillStyle = "#0a0d12";
+  ctx.beginPath(); ctx.arc(ex + r * 0.12, ey, r * 0.62, 0, 6.283); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,0.95)";
+  ctx.beginPath(); ctx.arc(ex + r * 0.38, ey - r * 0.36, r * 0.24, 0, 6.283); ctx.fill();
+}
+
+// Gill cover: a short curved line behind the eye
+function gill(x, y, h, color = "rgba(0,0,0,0.22)") {
+  ctx.beginPath();
+  ctx.moveTo(x, y - h);
+  ctx.bezierCurveTo(x - h * 0.55, y - h * 0.3, x - h * 0.55, y + h * 0.3, x, y + h);
+  ctx.strokeStyle = color; ctx.lineWidth = 0.022; ctx.stroke();
+}
+
+// Soft specular highlight along the upper flank
+function sheen(cx, cy, rx, ry, rot = -0.1, alpha = 0.22) {
+  ctx.save();
+  ctx.translate(cx, cy); ctx.rotate(rot);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+  g.addColorStop(0, `rgba(255,255,255,${alpha})`);
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.scale(1, ry / rx);
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill();
+  ctx.restore();
+}
+
+// Scale texture: staggered arcs clipped to the body
+function scales(body, color, step = 0.11, r = 0.055) {
+  ctx.save();
+  clipTo(body);
+  ctx.strokeStyle = color; ctx.lineWidth = 0.012;
+  let row = 0;
+  for (let y = -1.2; y < 1.2; y += step * 0.8, row++) {
+    for (let x = -1.2 + (row % 2) * step * 0.5; x < 1.2; x += step) {
+      ctx.beginPath(); ctx.arc(x, y, r, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+// ════════════════════════════════════════════════════════════
+// Species painters
+// ════════════════════════════════════════════════════════════
+const PAINTERS = {
+
+  // ── Angelfish (freshwater angelfish, Pterophyllum) ──
+  // Tall, strongly compressed diamond body; dorsal and anal fins sweep up/down
+  // into long points; three dark vertical bars; long ventral filaments.
+  angelfish(S, sway, beat) {
+    ctx.scale(S, S);
+    const sw = sway * 0.5;
+
+    // Trailing dorsal (top) and anal (bottom) fin points
+    const dorsal = [[0.30, -0.42], [0.02, -1.18], [-0.52, -1.62 + sw * 0.2], [-0.30, -0.70], [-0.42, -0.30]];
+    const anal = mirror(dorsal);
+    fin(dorsal, "#d9b766", [[0.22, -0.45, -0.40, -1.50], [0.10, -0.50, -0.30, -1.30], [-0.02, -0.52, -0.20, -1.05]]);
+    fin(anal, "#d9b766", [[0.22, 0.45, -0.40, 1.50], [0.10, 0.50, -0.30, 1.30], [-0.02, 0.52, -0.20, 1.05]]);
+
+    // Caudal (tail) fin — fan-shaped, swings with the beat
+    const tx = -0.46, ty = sw * 0.55;
+    const tail = [[tx, -0.20], [tx - 0.42, ty - 0.46], [tx - 0.50, ty], [tx - 0.42, ty + 0.46], [tx, 0.20]];
+    fin(tail, "#e2c472", [[tx, 0, tx - 0.46, ty - 0.36], [tx, 0, tx - 0.48, ty], [tx, 0, tx - 0.46, ty + 0.36]]);
+
+    // Body: diamond with a pointed snout and a blunt rear
+    const body = [
+      [0.62, 0.00],   // snout tip
+      [0.40, -0.30],  // forehead
+      [0.02, -0.62],  // top of disc
+      [-0.30, -0.50],
+      [-0.46, -0.16], // rear top
+      [-0.50, 0.00],  // caudal peduncle
+      [-0.46, 0.16],
+      [-0.30, 0.50],
+      [0.02, 0.62],   // bottom of disc
+      [0.40, 0.30],
+    ];
+    fill(body, vGrad("#c99a3c", "#f3e3ae", -0.62, 0.62));
+    ctx.save();
+    clipTo(body);
+    // belly lightening
+    ctx.fillStyle = "rgba(255,248,222,0.55)";
+    ctx.beginPath(); ctx.ellipse(0.12, 0.34, 0.42, 0.22, 0.2, 0, 6.283); ctx.fill();
+    // three vertical bars: through the eye, mid-body, rear
+    ctx.fillStyle = "rgba(28,22,10,0.78)";
+    for (const [bx, bw] of [[0.30, 0.075], [-0.02, 0.085], [-0.33, 0.07]]) {
+      ctx.beginPath();
+      ctx.moveTo(bx + bw, -0.7);
+      ctx.bezierCurveTo(bx + bw * 1.5, -0.2, bx + bw * 1.5, 0.2, bx + bw, 0.7);
+      ctx.lineTo(bx - bw, 0.7);
+      ctx.bezierCurveTo(bx - bw * 1.5, 0.2, bx - bw * 1.5, -0.2, bx - bw, -0.7);
+      ctx.closePath(); ctx.fill();
+    }
+    // fine speckles between the bars
+    ctx.fillStyle = "rgba(90,66,20,0.35)";
+    let seed = 7;
+    for (let i = 0; i < 46; i++) {
+      seed = (seed * 9301 + 49297) % 233280; const rx = seed / 233280;
+      seed = (seed * 9301 + 49297) % 233280; const ry = seed / 233280;
+      ctx.beginPath(); ctx.arc(0.5 - rx * 0.95, (ry - 0.5) * 1.1, 0.012, 0, 6.283); ctx.fill();
+    }
+    ctx.restore();
+    sheen(0.10, -0.22, 0.34, 0.16, -0.25, 0.26);
+
+    // Ventral filaments: two long thin threads from the lower front
+    ctx.strokeStyle = "rgba(236,214,150,0.85)"; ctx.lineWidth = 0.028;
+    for (const sgn of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(0.22, 0.30);
+      ctx.quadraticCurveTo(0.10 + sw * 0.1, 0.75, -0.12 + sw * 0.25 + sgn * 0.03, 1.18);
+      ctx.stroke();
+    }
+    // Pectoral fin
+    fin([[0.16, 0.06], [-0.06, 0.30 + Math.sin(beat * 1.3) * 0.04], [-0.16, 0.16], [0.02, 0.02]], "#efd98f", [[0.14, 0.06, -0.12, 0.22]], 0.55);
+
+    // Outline, gill, eye, mouth
+    stroke(body.concat([body[0]]), "rgba(70,50,14,0.55)", 0.022);
+    gill(0.30, 0.02, 0.20);
+    eyeAt(0.40, -0.10, 0.062, "rgba(255,214,120,0.95)");
+    ctx.strokeStyle = "rgba(70,50,14,0.7)"; ctx.lineWidth = 0.02;
+    ctx.beginPath(); ctx.moveTo(0.62, 0.02); ctx.lineTo(0.54, 0.05); ctx.stroke();
+  },
+
+  // ── Goldfish ──
+  // Deep, rounded body; flowing double-lobed tail; soft dorsal; orange with
+  // a lighter belly and a few darker patches.
+  goldfish(S, sway, beat) {
+    ctx.scale(S, S);
+    const sw = sway;
+
+    // Flowing double tail: two long lobes that trail and wave
+    const tx = -0.50;
+    const tailTop = [[tx, -0.10], [tx - 0.55, -0.62 + sw * 0.35], [tx - 0.98, -0.70 + sw * 0.75], [tx - 0.78, -0.12 + sw * 0.45], [tx - 0.30, 0.02]];
+    const tailBot = mirror(tailTop).map(([x, y]) => [x, y + sw * 0.9]);
+    fin(tailTop, "#ff8a3a", [[tx, 0, tx - 0.90, -0.62 + sw * 0.7], [tx, 0, tx - 0.74, -0.30 + sw * 0.5], [tx, 0, tx - 0.60, -0.05 + sw * 0.3]], 0.70);
+    fin(tailBot, "#ff8a3a", [[tx, 0, tx - 0.90, 0.62 + sw * 0.7], [tx, 0, tx - 0.74, 0.30 + sw * 0.5], [tx, 0, tx - 0.60, 0.05 + sw * 0.3]], 0.70);
+
+    // Dorsal fin: rounded, starts behind the head
+    fin([[0.22, -0.40], [0.10, -0.86], [-0.18, -0.92], [-0.40, -0.62], [-0.44, -0.34]], "#ff9a4a",
+      [[0.18, -0.42, 0.06, -0.80], [0.06, -0.44, -0.10, -0.86], [-0.08, -0.44, -0.26, -0.80], [-0.22, -0.42, -0.38, -0.62]], 0.66);
+
+    // Body: egg-shaped, fuller at the front
+    const body = [
+      [0.66, 0.00], [0.56, -0.22], [0.30, -0.46], [-0.02, -0.52], [-0.32, -0.40],
+      [-0.50, -0.14], [-0.52, 0.00], [-0.50, 0.14], [-0.32, 0.40], [0.02, 0.52], [0.36, 0.44], [0.58, 0.20],
+    ];
+    fill(body, vGrad("#e8611a", "#ffd08a", -0.52, 0.52));
+    ctx.save();
+    clipTo(body);
+    // darker orange along the back
+    ctx.fillStyle = "rgba(190,70,10,0.45)";
+    ctx.beginPath(); ctx.ellipse(0.02, -0.40, 0.52, 0.18, 0, 0, 6.283); ctx.fill();
+    // white-and-orange patches (classic koki / calico look)
+    ctx.fillStyle = "rgba(255,246,230,0.88)";
+    ctx.beginPath(); ctx.ellipse(-0.26, 0.16, 0.20, 0.24, 0.5, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0.30, -0.20, 0.13, 0.11, -0.3, 0, 6.283); ctx.fill();
+    scales(body, "rgba(150,50,5,0.22)");
+    ctx.restore();
+    sheen(0.14, -0.20, 0.30, 0.14, -0.2, 0.30);
+
+    // Pectoral fin
+    fin([[0.20, 0.16], [0.02, 0.50 + Math.sin(beat * 1.3) * 0.05], [-0.14, 0.34], [0.04, 0.12]], "#ffb066", [[0.18, 0.18, -0.08, 0.40]], 0.55);
+
+    stroke(body.concat([body[0]]), "rgba(140,45,5,0.55)", 0.022);
+    gill(0.34, 0.04, 0.22, "rgba(140,45,5,0.28)");
+    eyeAt(0.44, -0.14, 0.075, "rgba(255,220,160,0.95)");
+    // small mouth
+    ctx.strokeStyle = "rgba(140,45,5,0.75)"; ctx.lineWidth = 0.022;
+    ctx.beginPath(); ctx.arc(0.60, 0.03, 0.06, Math.PI * 0.75, Math.PI * 1.35); ctx.stroke();
+  },
+
+  // ── Neon tetra ──
+  // Slender, laterally compressed; iridescent blue stripe along the upper flank
+  // and a red stripe along the rear lower half; forked tail.
+  neon_tetra(S, sway, beat) {
+    ctx.scale(S, S);
+    const sw = sway * 1.15;
+
+    // Forked caudal fin
+    const tx = -0.56, ty = sw * 0.5;
+    fin([[tx, -0.10], [tx - 0.40, ty - 0.40], [tx - 0.30, ty], [tx - 0.40, ty + 0.40], [tx, 0.10]], "#cfe8f5",
+      [[tx, 0, tx - 0.36, ty - 0.34], [tx, 0, tx - 0.28, ty], [tx, 0, tx - 0.36, ty + 0.34]], 0.60);
+    // Small dorsal and anal fins
+    fin([[0.06, -0.20], [-0.02, -0.44], [-0.20, -0.40], [-0.22, -0.18]], "#cfe8f5", [[0.04, -0.20, -0.06, -0.40], [-0.06, -0.20, -0.16, -0.38]], 0.55);
+    fin([[-0.10, 0.20], [-0.16, 0.42], [-0.34, 0.38], [-0.34, 0.16]], "#cfe8f5", [[-0.12, 0.20, -0.20, 0.38], [-0.22, 0.20, -0.30, 0.36]], 0.55);
+
+    // Slender body
+    const body = [
+      [0.70, 0.00], [0.52, -0.13], [0.22, -0.24], [-0.14, -0.22], [-0.44, -0.12],
+      [-0.58, 0.00], [-0.44, 0.12], [-0.14, 0.22], [0.22, 0.24], [0.52, 0.13],
+    ];
+    fill(body, vGrad("#3d78b4", "#eef7fb", -0.24, 0.24));
+    ctx.save();
+    clipTo(body);
+    // blue iridescent stripe: upper flank, full length
+    ctx.fillStyle = "rgba(40,190,255,0.92)";
+    ctx.beginPath();
+    ctx.moveTo(0.66, -0.02);
+    ctx.bezierCurveTo(0.30, -0.20, -0.20, -0.20, -0.56, -0.04);
+    ctx.lineTo(-0.56, 0.04);
+    ctx.bezierCurveTo(-0.20, -0.06, 0.30, -0.06, 0.66, 0.06);
+    ctx.closePath(); ctx.fill();
+    // red stripe: lower rear half
+    ctx.fillStyle = "rgba(236,40,50,0.92)";
+    ctx.beginPath();
+    ctx.moveTo(0.10, 0.02);
+    ctx.bezierCurveTo(-0.10, 0.04, -0.36, 0.06, -0.58, 0.02);
+    ctx.lineTo(-0.58, 0.14);
+    ctx.bezierCurveTo(-0.30, 0.24, -0.02, 0.24, 0.12, 0.14);
+    ctx.closePath(); ctx.fill();
+    // glow
+    ctx.globalCompositeOperation = "screen";
+    ctx.fillStyle = "rgba(80,210,255,0.35)";
+    ctx.fillRect(-0.56, -0.20, 1.22, 0.16);
+    ctx.fillStyle = "rgba(255,60,70,0.28)";
+    ctx.fillRect(-0.58, 0.02, 0.70, 0.20);
+    ctx.restore();
+    sheen(0.18, -0.10, 0.30, 0.07, -0.05, 0.30);
+
+    fin([[0.18, 0.06], [0.04, 0.26 + Math.sin(beat * 1.6) * 0.03], [-0.06, 0.14], [0.06, 0.04]], "#e6f4fb", [[0.16, 0.06, -0.02, 0.20]], 0.5);
+
+    stroke(body.concat([body[0]]), "rgba(20,60,100,0.55)", 0.018);
+    gill(0.40, 0.00, 0.14, "rgba(20,60,100,0.30)");
+    eyeAt(0.50, -0.06, 0.055, "rgba(220,240,255,0.9)");
+  },
+};
+
+// Render loop
+function loop(now) {
+  drawScene(now);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// click to feed
+canvas.addEventListener("click", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * (W / rect.width);
+  const y = (e.clientY - rect.top) * (H / rect.height);
+  api("/api/feed", { amount: 3, x });
+  log(`投食 @ ${x | 0}, ${y | 0}`);
+});
+
+// ════════════════════════════════════════════════════════════
+// UI
+// ════════════════════════════════════════════════════════════
+function syncMetrics() {
+  if (!state) return;
+  document.getElementById("mFish").textContent = state.fish_count;
+  document.getElementById("mFood").textContent = state.food_count;
+  document.getElementById("mHungry").textContent =
+    state.fish.filter(f => f.state === "hungry").length;
+  const up = state.uptime;
+  document.getElementById("mUp").textContent =
+    up > 3600 ? `${(up / 3600).toFixed(1)}h`
+      : up > 60 ? `${(up / 60).toFixed(0)}m`
+      : `${up | 0}s`;
+
+  const list = document.getElementById("fishList");
+  if (!state.fish.length) {
+    list.innerHTML = `<div class="empty">鱼缸里还没有鱼</div>`;
+    return;
+  }
+  list.innerHTML = state.fish.map(f => {
+    const c = (SPECIES[f.species] || SPECIES.goldfish).body;
+    return `<div class="frow">
+      <span class="swatch" style="background:${c};box-shadow:0 0 8px ${c}55"></span>
+      <span class="fname">${(SPECIES[f.species] || {}).name || f.species}</span>
+      <span class="fid">#${f.id}</span>
+      <div class="bar"><i style="width:${f.hunger}%"></i></div>
+      <span class="fpct">${f.hunger | 0}%</span>
+    </div>`;
+  }).join("");
+}
+
+async function api(path, body) {
+  const r = await fetch(path, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body || {})
+  });
+  return r.json();
+}
+const feed = async (n) => { await api("/api/feed", { amount: n }); log(`投食 ${n} 份`); };
+const clearFood = async () => { await api("/api/food/clear"); log("清空食物"); };
+const addFish = async (s) => { await api("/api/fish/add", { species: s, count: 1 }); log(`添加 ${(SPECIES[s] || {}).name || s}`); };
+const removeLast = async () => {
+  if (!state || !state.fish.length) return;
+  const f = state.fish[state.fish.length - 1];
+  await api("/api/fish/remove", { fish_id: f.id });
+  log(`移除 #${f.id}`);
+};
+const clearFish = async () => {
+  if (!confirm("确定清空所有鱼？")) return;
+  await api("/api/fish/clear"); log("清空鱼群");
+};
+const setSpeed = async (v) => {
+  document.getElementById("speedOut").textContent = `${parseFloat(v).toFixed(1)}×`;
+  document.getElementById("speed").style.setProperty("--p", ((v - 0.2) / 2.3 * 100) + "%");
+  await api("/api/config", { speed_scale: parseFloat(v) });
+};
+const setLight = async (v) => {
+  document.getElementById("lightOut").textContent = `${(v * 100) | 0}%`;
+  document.getElementById("light").style.setProperty("--p", (v * 100) + "%");
+  await api("/api/config", { light_level: parseFloat(v) });
+};
+function log(msg) {
+  const el = document.getElementById("log");
+  const t = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const d = document.createElement("div");
+  d.textContent = `${t}  ${msg}`;
+  el.prepend(d);
+  while (el.children.length > 40) el.lastChild.remove();
+}
+
+// init
+(async () => {
+  const species = await (await fetch("/api/species")).json();
+  document.getElementById("speciesBtns").innerHTML = species.map(s => {
+    const c = (SPECIES[s.key] || {}).body || "#888";
+    return `<button class="species-btn" onclick="addFish('${s.key}')">
+      <span class="swatch" style="background:${c}"></span>${s.name}</button>`;
+  }).join("");
+  document.getElementById("speed").style.setProperty("--p", ((1.0 - 0.2) / 2.3 * 100) + "%");
+  document.getElementById("light").style.setProperty("--p", "100%");
+  connect();
+})();
+</script>
+</body>
+</html>

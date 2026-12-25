@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local assistant / IDE tooling (machine-specific, not part of the project)
+.ai/
+.relay/
+.codegraph/
+.idea/
+.opencode/
+.testagent/
+.vscode/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Vendored three.js build (experimental /three page; re-fetch with npm if needed)
+web/static/vendor/
