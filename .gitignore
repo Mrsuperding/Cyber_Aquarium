@@ -24,3 +24,8 @@ web/static/vendor/
 # the ready-to-use .glb files are restored from them and not tracked themselves
 web/static/models/*.glb
 web/static/models/*.usdz
+
+# Sky scene assets (terrain bake, ground textures, the witch model) are carried as small volumes in
+# web/static/sky/assets/pack/ (tools/sky_pack.py); the ready-to-use files are restored from them.
+web/static/sky/assets/*
+!web/static/sky/assets/pack/

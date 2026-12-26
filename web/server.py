@@ -116,6 +116,15 @@ class AquariumWebServer:
                     return HTMLResponse(f.read())
             return HTMLResponse("<h1>Cyber Aquarium</h1><p>Web UI not found</p>", status_code=404)
 
+        @app.get("/sky", response_class=HTMLResponse)
+        async def sky_scene():
+            """Sky scene: the witch's island (Three.js, reused from Petalwake, MIT)."""
+            html_path = _find_web_index("sky.html")
+            if html_path:
+                with open(html_path, "r", encoding="utf-8") as f:
+                    return HTMLResponse(f.read())
+            return HTMLResponse("<h1>Cyber Aquarium</h1><p>sky.html not found</p>", status_code=404)
+
         @app.get("/three", response_class=HTMLResponse)
         async def three():
             """Experimental Three.js front-end (not the default page)."""

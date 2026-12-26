@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cyber Aquarium · 天空景</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23071222'/%3E%3Cpath d='M14 40h34a10 10 0 0 0 1.5-19.9A15 15 0 0 0 14.5 22 11 11 0 0 0 14 40z' fill='%236fc7e8'/%3E%3C/svg%3E">
+<style>
+  :root { color-scheme: dark; --ink: #eef3f7; --ink-2: #a9b6c2; --ink-3: #768391; --glass: rgba(8, 15, 22, .68); --line: rgba(255, 255, 255, .10); --glass-3: rgba(255, 255, 255, .10); --accent: #6fc7e8; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { background: #05090c; color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; font-size: 14px; overflow: hidden; -webkit-font-smoothing: antialiased; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; background: none; }
+  canvas#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .topbar { position: fixed; top: 14px; left: 18px; right: 18px; z-index: 5; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; pointer-events: none; }
+  .topbar > * { pointer-events: auto; }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .brand .logo { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(145deg, #0f2d4f, #071324); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 10px 26px -10px rgba(56,189,248,.55); }
+  .brand svg { width: 24px; height: 24px; }
+  .brand h1 { font-size: 16px; font-weight: 650; white-space: nowrap; }
+  .brand p { font-size: 12px; color: var(--ink-3); margin-top: 1px; white-space: nowrap; }
+  .glass { background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(22px) saturate(160%); -webkit-backdrop-filter: blur(22px) saturate(160%); box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 14px 40px -18px rgba(0,0,0,.9); }
+  .scenes { display: flex; gap: 4px; padding: 4px; border-radius: 100px; }
+  .scene { display: inline-flex; align-items: center; gap: 7px; padding: 8px 15px; border-radius: 100px; font-size: 13px; font-weight: 500; color: var(--ink-3); transition: background .25s, color .25s, transform .15s; white-space: nowrap; }
+  .scene svg { width: 15px; height: 15px; }
+  .scene:hover { color: var(--ink); }
+  .scene:active { transform: scale(.97); }
+  .scene.on { background: rgba(255,255,255,.13); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+  .scene.soon { opacity: .55; }
+  .scene.soon em { font-style: normal; font-size: 10px; color: var(--ink-3); border: 1px solid var(--line); border-radius: 100px; padding: 1px 6px; margin-left: 2px; }
+  .tools { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+  .seg { display: flex; padding: 4px; gap: 4px; border-radius: 100px; }
+  .seg button { padding: 7px 14px; border-radius: 100px; font-size: 12.5px; font-weight: 500; color: var(--ink-3); transition: all .2s; }
+  .seg button:hover { color: var(--ink); }
+  .seg button.on { background: rgba(255,255,255,.13); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+  .time { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 14px; border-radius: 100px; font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .time input { width: 120px; }
+  input[type=range] { -webkit-appearance: none; appearance: none; height: 4px; border-radius: 2px; outline: none; background: rgba(255,255,255,.18); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.5); cursor: pointer; }
+  input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: #fff; cursor: pointer; }
+  .hint { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 3; font-size: 12px; color: var(--ink-3); pointer-events: none; white-space: nowrap; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
+  .bubble { position: fixed; z-index: 4; transform: translate(-50%, -100%); max-width: 300px; padding: 9px 15px; border-radius: 18px 18px 18px 6px; font-size: 14px; line-height: 1.45; color: #1d2430; background: rgba(255, 252, 244, .94); box-shadow: 0 10px 30px -12px rgba(0,0,0,.65), inset 0 1px 0 #fff; opacity: 0; transition: opacity .3s, transform .3s; pointer-events: none; }
+  .bubble.show { opacity: 1; transform: translate(-50%, calc(-100% - 10px)); }
+  button:disabled { opacity: .45; cursor: default; }
+  #name { width: 104px; height: 38px; padding: 0 14px; border-radius: 100px; font-size: 12.5px; color: var(--ink); outline: none; }
+  #name::placeholder { color: var(--ink-3); }
+  .loading { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #05090c; transition: opacity .8s; }
+  .loading.done { opacity: 0; pointer-events: none; }
+  .loading .bar { width: 220px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.12); overflow: hidden; }
+  .loading .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+  .loading h2 { font-size: 20px; font-weight: 650; }
+  .loading p { font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo"><svg viewBox="0 0 64 64"><path d="M14 40h34a10 10 0 0 0 1.5-19.9A15 15 0 0 0 14.5 22 11 11 0 0 0 14 40z" fill="#6fc7e8"/></svg></div>
+    <div><h1>Cyber Aquarium</h1><p>数字生态缸 · 天空景</p></div>
+  </div>
+  <nav class="scenes glass" id="scenes" aria-label="场景"></nav>
+  <div class="tools">
+    <div class="time glass"><span>时刻</span><output id="timeOut">15:00</output><input type="range" id="time" min="0" max="24" step="0.05" value="15" title="时间"></div>
+    <div class="seg glass"><button data-view="overview" class="on">全景</button><button data-view="follow">跟随魔女</button></div>
+    <input id="name" class="glass" placeholder="你的称呼" maxlength="12" title="她会用这个名字称呼你" autocomplete="off"><div class="seg glass"><button id="call" title="让魔女飞到镜头前">召唤魔女</button><button id="leave" hidden>让魔女离开</button></div>
+  </div>
+</header>
+<div class="bubble" id="bubble"></div>
+<div class="hint">拖动旋转 · 滚轮缩放 · 时间会自行流动</div>
+<div class="loading" id="loading">
+  <h2>天空景</h2>
+  <div class="bar"><i id="loadFill"></i></div>
+  <p id="loadStatus">正在准备…</p>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "/vendor/three/three.module.js", "three/addons/": "/vendor/three/" } }
+</script>
+<script type="module" src="/static/sky/main.js"></script>
+</body>
+</html>
