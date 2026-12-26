@@ -19,3 +19,8 @@ Thumbs.db
 
 # Vendored three.js build (experimental /three page; re-fetch with npm if needed)
 web/static/vendor/
+
+# 3D models are carried as small volumes in web/static/models/pack/ (tools/models_pack.py);
+# the ready-to-use .glb files are restored from them and not tracked themselves
+web/static/models/*.glb
+web/static/models/*.usdz
