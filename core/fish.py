@@ -48,6 +48,33 @@ SPECIES = {
         "eat_range": 28,
         "growth_rate": 0.025,
     },
+    "guppy": {
+        "name": "孔雀鱼",
+        "base_size": 11,
+        "base_speed": 80,
+        "color": (64, 205, 180),
+        "hunger_rate": 1.0,
+        "eat_range": 15,
+        "growth_rate": 0.012,
+    },
+    "betta": {
+        "name": "斗鱼",
+        "base_size": 17,
+        "base_speed": 48,
+        "color": (128, 70, 200),
+        "hunger_rate": 0.7,
+        "eat_range": 22,
+        "growth_rate": 0.02,
+    },
+    "discus": {
+        "name": "七彩神仙鱼",
+        "base_size": 22,
+        "base_speed": 46,
+        "color": (205, 125, 85),
+        "hunger_rate": 0.55,
+        "eat_range": 26,
+        "growth_rate": 0.022,
+    },
 }
 
 

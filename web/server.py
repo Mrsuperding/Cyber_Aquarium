@@ -5,10 +5,13 @@ served from web/static/index.html. All endpoints operate on the shared
 FishManager instance (the ecosystem keeps running even with no clients).
 
 Endpoints:
-  GET  /                     — Web UI (single-page)
+  GET  /                     — Web UI: 3D water scene (Three.js)
+  GET  /2d                   — Canvas 2D console (lightweight fallback)
   GET  /classic              — Legacy lightweight 2D front-end
   GET  /three                — Experimental Three.js front-end
   GET  /static/*             — Console assets (app.css, *.js)
+  GET  /lab                   — 3D fish prototype (Three.js)
+  GET  /3d                    — Alias of /
   GET  /api/status           — Full ecosystem status JSON
   GET  /api/species          — Available species list
   POST /api/fish/add         — {"species": "goldfish", "count": 1}
@@ -16,7 +19,7 @@ Endpoints:
   POST /api/fish/clear       — Remove all fish
   POST /api/feed             — {"amount": 5, "x": null}
   POST /api/food/clear       — Remove all food
-  POST /api/config           — {"speed_scale": 1.0, "light_level": 1.0}
+  POST /api/config           — {"speed_scale": 0.5, "light_level": 1.0}   (defaults; 1.0 = raw ecosystem speed)
   WS   /ws                   — Real-time status push (2 Hz)
 """
 
@@ -66,7 +69,7 @@ class AquariumWebServer:
         self.host = host
         self.port = port
         self.app = FastAPI(title="Cyber Aquarium")
-        self.speed_scale = 1.0
+        self.speed_scale = 0.5        # default pacing: calm, aquarium-like swimming (1.0 = the raw ecosystem speed)
         self._ws_clients: set[WebSocket] = set()
         self._loop: asyncio.AbstractEventLoop | None = None
         self._thread: threading.Thread | None = None
@@ -97,11 +100,21 @@ class AquariumWebServer:
 
         @app.get("/", response_class=HTMLResponse)
         async def index():
-            html_path = _find_web_index()
+            """Default front-end: the 3D water scene (falls back to /2d without WebGL)."""
+            html_path = _find_web_index("aquarium.html")
             if html_path:
                 with open(html_path, "r", encoding="utf-8") as f:
                     return HTMLResponse(f.read())
-            return HTMLResponse("<h1>Cyber Aquarium</h1><p>Web UI not found</p>")
+            return HTMLResponse("<h1>Cyber Aquarium</h1><p><a href='/2d'>Open the 2D console</a></p>")
+
+        @app.get("/2d", response_class=HTMLResponse)
+        async def console_2d():
+            """Canvas 2D console — the lightweight fallback and performance reference."""
+            html_path = _find_web_index("index.html")
+            if html_path:
+                with open(html_path, "r", encoding="utf-8") as f:
+                    return HTMLResponse(f.read())
+            return HTMLResponse("<h1>Cyber Aquarium</h1><p>Web UI not found</p>", status_code=404)
 
         @app.get("/three", response_class=HTMLResponse)
         async def three():
@@ -120,6 +133,20 @@ class AquariumWebServer:
                 with open(html_path, "r", encoding="utf-8") as f:
                     return HTMLResponse(f.read())
             return HTMLResponse("<h1>classic.html not found</h1>", status_code=404)
+
+        @app.get("/lab", response_class=HTMLResponse)
+        async def lab():
+            """3D fish prototype (Three.js): one model in a neutral test scene."""
+            html_path = _find_web_index("lab.html")
+            if html_path:
+                with open(html_path, "r", encoding="utf-8") as f:
+                    return HTMLResponse(f.read())
+            return HTMLResponse("<h1>lab.html not found</h1>", status_code=404)
+
+        @app.get("/3d", response_class=HTMLResponse)
+        async def aquarium_3d():
+            """Alias of / (kept so earlier links keep working)."""
+            return await index()
 
         @app.get("/api/status")
         async def status():

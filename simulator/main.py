@@ -39,7 +39,9 @@ AQUARIUM_W = 960
 AQUARIUM_H = 600
 TARGET_FPS = 60
 INITIAL_FISH = 20
-INITIAL_SPECIES = ["goldfish", "neon_tetra", "angelfish"]
+# Cycled through when the tank is stocked. Every species listed has a 3D model in the water
+# scene; the goldfish is left out on purpose (see web/static/3d/species3d.js → "retired").
+INITIAL_SPECIES = ["neon_tetra", "angelfish", "guppy", "neon_tetra", "betta", "discus"]
 MAX_FISH = 60
 WEB_PORT = 8123
 

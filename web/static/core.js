@@ -33,6 +33,13 @@ const SPECIES = {
               swim: { head: .12, amp: .045, yaw: .012, k: 2.0, st: .18, fmin: 1.0, fmax: 4, pectAmp: .5, pectF: [1.0, 1.6] },
               pect: { x: .24, y: .12, l: .30, col: "rgba(248,232,180,.6)" } },
 };
+// Species added later draw with the closest existing painter and their own colours.
+// (The 3D water scene has a real model for each of them.)
+Object.assign(SPECIES, {
+  guppy: { ...SPECIES.neon_tetra, name: "孔雀鱼", ui: "#40cdb4", back: "#1f7f78", mid: "#8fe0d0", low: "#d6f7ef", belly: "#f2fffb", outline: "rgba(15,90,80,.6)" },
+  betta: { ...SPECIES.goldfish, name: "斗鱼", ui: "#9b7bea", back: "#4b2f9a", mid: "#7d63d8", low: "#b39cf0", belly: "#e9e2ff", outline: "rgba(50,30,110,.6)" },
+  discus: { ...SPECIES.angelfish, name: "七彩神仙鱼", ui: "#d08a6a", back: "#9a4a32", mid: "#d08a6a", low: "#eab39a", belly: "#f8e4d8", outline: "rgba(110,50,30,.65)" },
+});
 const SP_KEYS = Object.keys(SPECIES);
 const SIZE_BOOST = 1.22;              // drawn slightly larger than the simulation radius
 
@@ -273,6 +280,7 @@ const PAINTERS = {
 };
 
 // ── Sprite cache ────────────────────────────────────────────
+PAINTERS.guppy = PAINTERS.neon_tetra; PAINTERS.betta = PAINTERS.goldfish; PAINTERS.discus = PAINTERS.angelfish;
 const PSS = 144;                              // sprite pixels per design unit
 const spriteCache = new Map();
 function getSprite(key, variant = 0, blink = false) {
