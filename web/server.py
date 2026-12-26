@@ -6,6 +6,8 @@ FishManager instance (the ecosystem keeps running even with no clients).
 
 Endpoints:
   GET  /                     — Web UI (single-page)
+  GET  /classic              — Legacy lightweight 2D front-end
+  GET  /three                — Experimental Three.js front-end
   GET  /api/status           — Full ecosystem status JSON
   GET  /api/species          — Available species list
   POST /api/fish/add         — {"species": "goldfish", "count": 1}
@@ -104,6 +106,15 @@ class AquariumWebServer:
                 with open(html_path, "r", encoding="utf-8") as f:
                     return HTMLResponse(f.read())
             return HTMLResponse("<h1>three-version.html not found</h1>", status_code=404)
+
+        @app.get("/classic", response_class=HTMLResponse)
+        async def classic():
+            """Legacy 2D canvas front-end (kept as a lightweight fallback)."""
+            html_path = _find_web_index("classic.html")
+            if html_path:
+                with open(html_path, "r", encoding="utf-8") as f:
+                    return HTMLResponse(f.read())
+            return HTMLResponse("<h1>classic.html not found</h1>", status_code=404)
 
         @app.get("/api/status")
         async def status():
