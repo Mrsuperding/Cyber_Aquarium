@@ -8,6 +8,7 @@ Endpoints:
   GET  /                     — Web UI (single-page)
   GET  /classic              — Legacy lightweight 2D front-end
   GET  /three                — Experimental Three.js front-end
+  GET  /static/*             — Console assets (app.css, *.js)
   GET  /api/status           — Full ecosystem status JSON
   GET  /api/species          — Available species list
   POST /api/fish/add         — {"species": "goldfish", "count": 1}
@@ -73,16 +74,20 @@ class AquariumWebServer:
         self._setup_routes()
 
     def _setup_static(self):
-        """Mount vendor assets (three.js etc.) for the WebGL front-end."""
+        """Serve the console's front-end assets: its style sheet and scripts (/static) and
+        vendor libraries such as three.js for the WebGL front-end (/vendor)."""
         import os
         import mimetypes
-        # On Windows the registry may map .js to text/plain, which breaks ES modules.
+        # On Windows the registry may map .js to text/plain, which breaks scripts and ES modules.
         mimetypes.add_type("application/javascript", ".js")
         mimetypes.add_type("text/javascript", ".mjs")
+        mimetypes.add_type("text/css", ".css")
         static_dir = os.path.join(
             os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
             "web", "static",
         )
+        if os.path.isdir(static_dir):
+            self.app.mount("/static", StaticFiles(directory=static_dir), name="static")
         vendor_dir = os.path.join(static_dir, "vendor")
         if os.path.isdir(vendor_dir):
             self.app.mount("/vendor", StaticFiles(directory=vendor_dir), name="vendor")
