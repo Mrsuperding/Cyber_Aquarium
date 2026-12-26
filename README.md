@@ -94,8 +94,17 @@ Web console: http://10.25.174.67:8123  (phone/PC on same LAN)
 ### 运行无头测试
 
 ```bash
-python simulator/test_headless.py
+python simulator/test_headless.py     # 生态逻辑：增删鱼、喂食、成长、状态序列化
+python simulator/test_motion.py       # 鱼类运动：转向与速度限制、滑行与停留、觅食、帧率一致性
 ```
+
+`python simulator/motion_metrics.py` 输出一组描述鱼群运动特征的数值（转向速度、加速度、抖动、行为分布等），用于修改前后对比。
+
+## 鱼类运动
+
+鱼的游动分为三层，全部实现在平台无关的 `core/` 中，由 `dt` 驱动：行为控制器决定鱼想做什么（巡游、探索、滑行、停留、觅食、冲刺、逃避、恢复），运动模型以受限的转向和加减速把鱼移动到那里，游泳动画状态（相位、尾幅、胸鳍相位等）随运动更新。PC 模拟器、2D 控制台和 3D 水景都读取同一份状态来绘制，因此三个界面中的游动一致。每个鱼种的运动参数集中在 `core/motion.py`。
+
+分析、设计、参数说明和测试结果见 [docs/fish_motion.md](docs/fish_motion.md)。
 
 ## 操作说明
 
@@ -106,7 +115,11 @@ python simulator/test_headless.py
 | R | 移除最后一条鱼 |
 | C | 清除所有食物 |
 | H | 切换 HUD 显示 |
+| D | 显示或隐藏运动调试叠加（朝向、期望朝向、速度、行为、游泳相位、漫游目标点） |
+| N | 运动调试面板切换到下一条鱼 |
 | 鼠标点击 | 在点击位置投放 3 份鱼食 |
+
+运动调试叠加也可以在 2D 控制台和 3D 水景中用 `D` 和 `N` 键开关。
 | ESC | 退出 |
 
 ### 3D 水景（首页 `/`）
