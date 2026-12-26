@@ -1,0 +1,256 @@
+{
+ "archive": "cyber-aquarium-sky",
+ "part_bytes": 90112,
+ "zip_bytes": 13431590,
+ "zip_sha256": "9daf1e70ced9194fb65f94c16c9386d26213a1380934cc5db301cb280e68d18a",
+ "parts": [
+  "cyber-aquarium-sky.zip.001",
+  "cyber-aquarium-sky.zip.002",
+  "cyber-aquarium-sky.zip.003",
+  "cyber-aquarium-sky.zip.004",
+  "cyber-aquarium-sky.zip.005",
+  "cyber-aquarium-sky.zip.006",
+  "cyber-aquarium-sky.zip.007",
+  "cyber-aquarium-sky.zip.008",
+  "cyber-aquarium-sky.zip.009",
+  "cyber-aquarium-sky.zip.010",
+  "cyber-aquarium-sky.zip.011",
+  "cyber-aquarium-sky.zip.012",
+  "cyber-aquarium-sky.zip.013",
+  "cyber-aquarium-sky.zip.014",
+  "cyber-aquarium-sky.zip.015",
+  "cyber-aquarium-sky.zip.016",
+  "cyber-aquarium-sky.zip.017",
+  "cyber-aquarium-sky.zip.018",
+  "cyber-aquarium-sky.zip.019",
+  "cyber-aquarium-sky.zip.020",
+  "cyber-aquarium-sky.zip.021",
+  "cyber-aquarium-sky.zip.022",
+  "cyber-aquarium-sky.zip.023",
+  "cyber-aquarium-sky.zip.024",
+  "cyber-aquarium-sky.zip.025",
+  "cyber-aquarium-sky.zip.026",
+  "cyber-aquarium-sky.zip.027",
+  "cyber-aquarium-sky.zip.028",
+  "cyber-aquarium-sky.zip.029",
+  "cyber-aquarium-sky.zip.030",
+  "cyber-aquarium-sky.zip.031",
+  "cyber-aquarium-sky.zip.032",
+  "cyber-aquarium-sky.zip.033",
+  "cyber-aquarium-sky.zip.034",
+  "cyber-aquarium-sky.zip.035",
+  "cyber-aquarium-sky.zip.036",
+  "cyber-aquarium-sky.zip.037",
+  "cyber-aquarium-sky.zip.038",
+  "cyber-aquarium-sky.zip.039",
+  "cyber-aquarium-sky.zip.040",
+  "cyber-aquarium-sky.zip.041",
+  "cyber-aquarium-sky.zip.042",
+  "cyber-aquarium-sky.zip.043",
+  "cyber-aquarium-sky.zip.044",
+  "cyber-aquarium-sky.zip.045",
+  "cyber-aquarium-sky.zip.046",
+  "cyber-aquarium-sky.zip.047",
+  "cyber-aquarium-sky.zip.048",
+  "cyber-aquarium-sky.zip.049",
+  "cyber-aquarium-sky.zip.050",
+  "cyber-aquarium-sky.zip.051",
+  "cyber-aquarium-sky.zip.052",
+  "cyber-aquarium-sky.zip.053",
+  "cyber-aquarium-sky.zip.054",
+  "cyber-aquarium-sky.zip.055",
+  "cyber-aquarium-sky.zip.056",
+  "cyber-aquarium-sky.zip.057",
+  "cyber-aquarium-sky.zip.058",
+  "cyber-aquarium-sky.zip.059",
+  "cyber-aquarium-sky.zip.060",
+  "cyber-aquarium-sky.zip.061",
+  "cyber-aquarium-sky.zip.062",
+  "cyber-aquarium-sky.zip.063",
+  "cyber-aquarium-sky.zip.064",
+  "cyber-aquarium-sky.zip.065",
+  "cyber-aquarium-sky.zip.066",
+  "cyber-aquarium-sky.zip.067",
+  "cyber-aquarium-sky.zip.068",
+  "cyber-aquarium-sky.zip.069",
+  "cyber-aquarium-sky.zip.070",
+  "cyber-aquarium-sky.zip.071",
+  "cyber-aquarium-sky.zip.072",
+  "cyber-aquarium-sky.zip.073",
+  "cyber-aquarium-sky.zip.074",
+  "cyber-aquarium-sky.zip.075",
+  "cyber-aquarium-sky.zip.076",
+  "cyber-aquarium-sky.zip.077",
+  "cyber-aquarium-sky.zip.078",
+  "cyber-aquarium-sky.zip.079",
+  "cyber-aquarium-sky.zip.080",
+  "cyber-aquarium-sky.zip.081",
+  "cyber-aquarium-sky.zip.082",
+  "cyber-aquarium-sky.zip.083",
+  "cyber-aquarium-sky.zip.084",
+  "cyber-aquarium-sky.zip.085",
+  "cyber-aquarium-sky.zip.086",
+  "cyber-aquarium-sky.zip.087",
+  "cyber-aquarium-sky.zip.088",
+  "cyber-aquarium-sky.zip.089",
+  "cyber-aquarium-sky.zip.090",
+  "cyber-aquarium-sky.zip.091",
+  "cyber-aquarium-sky.zip.092",
+  "cyber-aquarium-sky.zip.093",
+  "cyber-aquarium-sky.zip.094",
+  "cyber-aquarium-sky.zip.095",
+  "cyber-aquarium-sky.zip.096",
+  "cyber-aquarium-sky.zip.097",
+  "cyber-aquarium-sky.zip.098",
+  "cyber-aquarium-sky.zip.099",
+  "cyber-aquarium-sky.zip.100",
+  "cyber-aquarium-sky.zip.101",
+  "cyber-aquarium-sky.zip.102",
+  "cyber-aquarium-sky.zip.103",
+  "cyber-aquarium-sky.zip.104",
+  "cyber-aquarium-sky.zip.105",
+  "cyber-aquarium-sky.zip.106",
+  "cyber-aquarium-sky.zip.107",
+  "cyber-aquarium-sky.zip.108",
+  "cyber-aquarium-sky.zip.109",
+  "cyber-aquarium-sky.zip.110",
+  "cyber-aquarium-sky.zip.111",
+  "cyber-aquarium-sky.zip.112",
+  "cyber-aquarium-sky.zip.113",
+  "cyber-aquarium-sky.zip.114",
+  "cyber-aquarium-sky.zip.115",
+  "cyber-aquarium-sky.zip.116",
+  "cyber-aquarium-sky.zip.117",
+  "cyber-aquarium-sky.zip.118",
+  "cyber-aquarium-sky.zip.119",
+  "cyber-aquarium-sky.zip.120",
+  "cyber-aquarium-sky.zip.121",
+  "cyber-aquarium-sky.zip.122",
+  "cyber-aquarium-sky.zip.123",
+  "cyber-aquarium-sky.zip.124",
+  "cyber-aquarium-sky.zip.125",
+  "cyber-aquarium-sky.zip.126",
+  "cyber-aquarium-sky.zip.127",
+  "cyber-aquarium-sky.zip.128",
+  "cyber-aquarium-sky.zip.129",
+  "cyber-aquarium-sky.zip.130",
+  "cyber-aquarium-sky.zip.131",
+  "cyber-aquarium-sky.zip.132",
+  "cyber-aquarium-sky.zip.133",
+  "cyber-aquarium-sky.zip.134",
+  "cyber-aquarium-sky.zip.135",
+  "cyber-aquarium-sky.zip.136",
+  "cyber-aquarium-sky.zip.137",
+  "cyber-aquarium-sky.zip.138",
+  "cyber-aquarium-sky.zip.139",
+  "cyber-aquarium-sky.zip.140",
+  "cyber-aquarium-sky.zip.141",
+  "cyber-aquarium-sky.zip.142",
+  "cyber-aquarium-sky.zip.143",
+  "cyber-aquarium-sky.zip.144",
+  "cyber-aquarium-sky.zip.145",
+  "cyber-aquarium-sky.zip.146",
+  "cyber-aquarium-sky.zip.147",
+  "cyber-aquarium-sky.zip.148",
+  "cyber-aquarium-sky.zip.149",
+  "cyber-aquarium-sky.zip.150"
+ ],
+ "files": {
+  "models/rider.glb": {
+   "bytes": 10905040,
+   "sha256": "4c2cb8c395bc14110380b80561690970cbfc6b16f6fde822b293c668e0860682"
+  },
+  "models/rider.json": {
+   "bytes": 320,
+   "sha256": "ea0bd5896549f3bc4be08bc3a0a2e9e88f03e824ed524f83509ddc72f609a618"
+  },
+  "terrain/height.u16": {
+   "bytes": 4718592,
+   "sha256": "83a1678ba3e2f522dc100b21a6e7f3a3d55ea8d7ffb53a6171766c90a00ec9d9"
+  },
+  "terrain/light.png": {
+   "bytes": 852249,
+   "sha256": "9471ed214c078c5ce8fffd0d09297fd591588837d1219a09660dfe13f9a9b6f8"
+  },
+  "terrain/meta.json": {
+   "bytes": 16701,
+   "sha256": "e1d023177cb9a89d99943e55c794fa8279b3237642de9c08d2cd0cfdafa5daa3"
+  },
+  "terrain/splat.png": {
+   "bytes": 979687,
+   "sha256": "7ccee74c0ce58f04902be22204199ea0bbbd30dd50298feda6bd53148431aa5f"
+  },
+  "terrain/tint.png": {
+   "bytes": 489165,
+   "sha256": "bc43385ea6969ca159c1955dbc9cb56768c24918118ea7f9a0dd2016b6b30443"
+  },
+  "textures/cliff_c.webp": {
+   "bytes": 213700,
+   "sha256": "7c02cc9c9dbbb724a12b4aa902a695ec7668fbbae3c57d76699727438dd5afd1"
+  },
+  "textures/cliff_n.webp": {
+   "bytes": 61788,
+   "sha256": "76423389eb76fb8077c374bb7617455086348d936e554d9667dbc6064c0eaa4c"
+  },
+  "textures/cobble_c.webp": {
+   "bytes": 158194,
+   "sha256": "758f3532477a309d102c623f5d5d089966221a4d4f6156d2e1e6490526c6ec86"
+  },
+  "textures/cobble_n.webp": {
+   "bytes": 25900,
+   "sha256": "786025a2f4c2d511cf164e2feefab2c0a46b0ffb551b83f6468f3cb60ef0c13c"
+  },
+  "textures/flagstone_c.webp": {
+   "bytes": 98530,
+   "sha256": "647c8f689a654b03f2261b29b413c27fa767953e954f058f7547c66407561242"
+  },
+  "textures/flagstone_n.webp": {
+   "bytes": 8098,
+   "sha256": "8bcbd06d96cc0afc63fec37b5283d35d5693f7392049297dbb3bc0a1b7cf6c2d"
+  },
+  "textures/ground_c.webp": {
+   "bytes": 364342,
+   "sha256": "62fd85cfa03b4e0ec1dd89901542f3c161bc9d88267ab327d14820f370a887b0"
+  },
+  "textures/ground_n.webp": {
+   "bytes": 116374,
+   "sha256": "066e38ac9c4976ee0d64eb2bf5c6a3770bf289fcfe911c16f4c3811ece69772c"
+  },
+  "textures/materials.json": {
+   "bytes": 541,
+   "sha256": "23ba43f2de3ea37df97e25fb57022b4fa729a92d918a28c2848469b28e1ec159"
+  },
+  "textures/pebbles_c.webp": {
+   "bytes": 203408,
+   "sha256": "e66a9c7bbf9b0baeb233e19c7edfdfa5e7e43dc0b642541c06ddbe8d21a3b652"
+  },
+  "textures/pebbles_n.webp": {
+   "bytes": 26848,
+   "sha256": "16be656aa5160ffaafce3b79db78c31b473b567e72d62ac8ab9bb8640e14e00c"
+  },
+  "textures/rock_c.webp": {
+   "bytes": 208668,
+   "sha256": "5e6778b0cdf707a79711600c02ed1f36790223942c8fc5dc20eabc2085d28f62"
+  },
+  "textures/rock_n.webp": {
+   "bytes": 55744,
+   "sha256": "452f33f257cce2d1008e6eb1e164dbb61c6744873cc0930e1c51f9f374e2791f"
+  },
+  "textures/sand_c.webp": {
+   "bytes": 119494,
+   "sha256": "b28140cd927301728ff3dca9228839b77352e8b852be738671609ccfbd31171a"
+  },
+  "textures/sand_n.webp": {
+   "bytes": 8218,
+   "sha256": "5f0dc8901ac53ddc8fab5ad34779e37a22ffdd8886b2aa967db82cf36f223e0e"
+  },
+  "textures/scree_c.webp": {
+   "bytes": 285046,
+   "sha256": "1a6c39d9001777f50bf9e09977e0a067bcf352c7921cb7f2b32f733f88beded7"
+  },
+  "textures/scree_n.webp": {
+   "bytes": 72806,
+   "sha256": "1872cbafe90c7192abe0008b152c9f7179d556eda6222e7eb3703a4ea7b3be7d"
+  }
+ }
+}
