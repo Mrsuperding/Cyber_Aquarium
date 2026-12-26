@@ -9,6 +9,8 @@ Controls:
   R     — Remove the last fish
   C     — Clear all food
   H     — Toggle HUD overlay
+  D     — Toggle the motion debug overlay (heading, wanted heading, speed, behaviour, swim phase)
+  N     — Next fish in the debug panel
   Click — Drop food at cursor position
   ESC   — Quit
 """
@@ -74,7 +76,7 @@ def main():
     print(f"Cyber Aquarium started — {INITIAL_FISH} fish, {len(SPECIES)} species")
     print(f"Window: {WINDOW_W}x{WINDOW_H}  |  Target FPS: {TARGET_FPS}")
     print(f"Web console: http://{get_lan_ip()}:{WEB_PORT}  (phone/PC on same LAN)")
-    print("Controls: [F] Feed  [A] Add Fish  [R] Remove  [C] Clear Food  [H] Toggle HUD  [ESC] Quit")
+    print("Controls: [F] Feed  [A] Add Fish  [R] Remove  [C] Clear Food  [H] Toggle HUD  [D] Motion Debug  [ESC] Quit")
 
     @window.event
     def on_draw():
@@ -108,6 +110,11 @@ def main():
             print("  [Clear] All food removed")
         elif symbol == pyglet.window.key.H:
             renderer.show_hud = not renderer.show_hud
+        elif symbol == pyglet.window.key.D:
+            renderer.show_motion_debug = not renderer.show_motion_debug
+            print(f"  [Debug] Motion debug overlay {'on' if renderer.show_motion_debug else 'off'}")
+        elif symbol == pyglet.window.key.N:
+            renderer.debug_focus += 1
 
     @window.event
     def on_mouse_press(x, y, button, modifiers):

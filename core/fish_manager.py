@@ -14,6 +14,7 @@ import time
 from .fish import Fish, SPECIES, FishState
 from .food import Food
 from .fish_behavior import BehaviorEngine
+from .behavior_controller import update_behavior
 from .environment import Environment
 from .collision import circle_collision
 
@@ -92,9 +93,9 @@ class FishManager:
     # --- Simulation tick ---
 
     def update(self, dt: float):
-        """Run one ecosystem tick: update states, compute forces, move fish, handle eating."""
+        """Run one ecosystem tick: update states, decide behaviour, steer, move, handle eating."""
         with self._lock:
-            # 1. Update fish internal states
+            # 1. Update fish internal states (hunger, growth, shown state)
             for fish in self.fish_list:
                 fish.update_state(dt)
 
@@ -102,12 +103,18 @@ class FishManager:
             for food in self.food_list:
                 food.update(dt, self.world_h)
 
-            # 3. Compute steering forces
-            forces = self.behavior.compute_forces(self.fish_list, self.food_list)
+            # 3. Behaviour controller: what does each fish want to do now?
+            food_seen = len(self.food_list) > 0
+            for fish in self.fish_list:
+                update_behavior(fish, self.world_w, self.world_h, food_seen, dt)
 
-            # 4. Apply forces and move fish
+            # 4. Steering (wanted heading and speed) → motion model → swim animation
+            headings, speeds, turns = self.behavior.compute_steering(self.fish_list, self.food_list, dt)
+            margin = 40.0
+            bounds = (margin, self.world_w - margin, margin, self.world_h - margin)
             for i, fish in enumerate(self.fish_list):
-                fish.apply_force(forces[i], dt)
+                fish.apply_steering(headings[i], speeds[i], dt, bounds, turn_share=turns[i])
+                fish.update_swim(dt)
 
             # 4.5 Hard separation: push overlapping fish apart at position level
             self._resolve_overlaps()
@@ -174,41 +181,26 @@ class FishManager:
                         # ell is the current normalised distance, so 1/ell is the
                         # factor that separates them exactly.
                         need = d * (1.0 / max(ell[i, j], 1e-6) - 1.0)
-                    # Split the correction between both fish
+                    # Split the correction between both fish (positions only — small nudges;
+                    # the swimming itself stays with the motion model)
                     self.fish_list[i].pos += push * need * 0.5
                     self.fish_list[j].pos -= push * need * 0.5
-                    # Redirect velocities along the push axis so they swim apart.
-                    # Blend (not replace) to keep motion natural.
-                    fi, fj = self.fish_list[i], self.fish_list[j]
-                    vi = np.linalg.norm(fi.vel)
-                    vj = np.linalg.norm(fj.vel)
-                    fi.vel = fi.vel * 0.6 + push * vi * 0.4
-                    fj.vel = fj.vel * 0.6 - push * vj * 0.4
 
-            # Crowded fish (surrounded by many neighbors) panic: burst out.
-            # Also trigger if fish has been slow (stuck) — it's being squeezed.
+            # Crowded fish (surrounded by many neighbors) escape: the behaviour controller
+            # switches them to FLEE for a moment, and the motion model accelerates them
+            # smoothly away — no velocity is overwritten.
             for i in range(n):
                 fish = self.fish_list[i]
-                speed = np.linalg.norm(fish.vel)
+                speed = fish.current_speed
                 is_crowded = crowd[i] >= 6
-                is_slow = speed < 10.0
-                if (is_crowded or is_slow) and fish.panic_timer <= 0:
-                    fish.panic_timer = 1.5  # 1.5s burst
-                    # Escape direction: away from the local crowd centroid.
-                    # (Previously used tank-center-out, which pushed fish into
-                    # corners and caused the corner-clustering problem.)
+                is_slow = speed < 8.0 and fish.behavior.value not in ("inspect", "glide")
+                if (is_crowded or is_slow) and fish.panic_timer <= 0 and fish.behavior.value != "flee":
+                    fish.panic_timer = 1.0                                   # triggers FLEE in the behaviour controller
                     neighbors = np.where(dist[i] < required[i] * 1.6)[0]
                     if len(neighbors) > 0:
-                        centroid = positions[neighbors].mean(axis=0)
-                        away = fish.pos - centroid
-                        if np.linalg.norm(away) < 1e-6:
-                            angle = np.random.uniform(0, 2 * np.pi)
-                            away = np.array([np.cos(angle), np.sin(angle)])
+                        fish.flee_from = positions[neighbors].mean(axis=0).copy()
                     else:
-                        angle = np.random.uniform(0, 2 * np.pi)
-                        away = np.array([np.cos(angle), np.sin(angle)])
-                    away = away / np.linalg.norm(away)
-                    fish.vel = away * fish.current_speed * 0.9
+                        fish.flee_from = positions[i].copy()
 
     def _handle_eating(self):
         """Check if any fish are close enough to eat food."""
