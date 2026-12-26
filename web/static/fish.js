@@ -7,12 +7,20 @@
 // ════════════════════════════════════════════════════════════
 const sim = new Map();        // id → render state
 let selectedId = null;
+// The swimming itself is computed in the ecosystem core and arrives with every fish:
+// heading, swim phase, tail amplitude, fin phase … (core/motion.py). Between two updates the
+// page keeps those values running and eases them towards the next ones, so the motion is the
+// same here as in the pyglet window and the 3D page. With a server that does not send them the
+// page falls back to estimating the swim from position and velocity alone.
 function ensure(f) {
   let r = sim.get(f.id);
   if (!r) {
+    const core = typeof f.swim_phase === "number";                  // server provides the swim state
     r = { x: f.x, y: f.y, sx: f.x, sy: f.y, st: performance.now() / 1000, ox: 0, oy: 0,      // sx/sy: last server position; ox/oy: decaying residual
-          lx: f.x, ly: f.y, mvx: f.vx, mvy: f.vy, vx: f.vx, vy: f.vy, h: Math.atan2(f.vy, f.vx), turn: 0, phase: f.id * 1.7, pt: f.id * .9,
-          amp: .06, act: 1, surge: 1, speed: Math.hypot(f.vx, f.vy), variant: f.id % 3, blink: 0, nextBlink: 1.5 + (f.id * .37) % 4,
+          lx: f.x, ly: f.y, mvx: f.vx, mvy: f.vy, vx: f.vx, vy: f.vy, h: typeof f.heading === "number" ? f.heading : Math.atan2(f.vy, f.vx), turn: 0,
+          phase: core ? f.swim_phase : f.id * 1.7, pt: core ? f.fin_phase : f.id * .9,        // phases share the server's counter, so they can be eased towards it
+          freq: core ? f.swim_frequency : 0, amp: .06, glide: core ? f.glide_factor : 0, blend: core ? f.animation_blend : 1,
+          act: 1, surge: 1, speed: Math.hypot(f.vx, f.vy), variant: f.id % 3, blink: 0, nextBlink: 1.5 + (f.id * .37) % 4,
           nA: hashNoise(f.id * 1.37 + .5), nB: hashNoise(f.id * 2.11 + 2), meta: f };
     sim.set(f.id, r);
   }
@@ -21,24 +29,53 @@ function ensure(f) {
 function updateFish(r, f, dt, t) {
   const sp = SPECIES[f.species] || SPECIES.goldfish, sw = sp.swim;
   r.meta = f;
-  // heading follows the direction the fish actually travels on screen (falling back to the
-  // server velocity when it is barely moving), so a fish never drifts tail-first
-  const mdx = r.x - r.lx, mdy = r.y - r.ly, mspd = Math.hypot(mdx, mdy) / Math.max(dt, 1e-3);
-  if (mspd > 10) { const w = Math.min(1, dt * 12); r.mvx += (mdx / dt - r.mvx) * w; r.mvy += (mdy / dt - r.mvy) * w; }
-  else { const w = Math.min(1, dt * 4); r.mvx += (r.vx - r.mvx) * w; r.mvy += (r.vy - r.mvy) * w; }
-  const d = wrapAngle(Math.atan2(r.mvy, r.mvx) - r.h), dh = d * Math.min(1, dt * 16);
-  r.h += dh;                                                         // fish turn the head first, quickly
-  r.turn += (dh / Math.max(dt, 1e-3) - r.turn) * Math.min(1, dt * 6);
+  const core = typeof f.swim_phase === "number";
+  const wasPacket = r.packet !== f; r.packet = f;                    // a new state update for this fish
+  const nowS = performance.now() / 1000;
+  if (wasPacket) r.packetAt = nowS;                                   // when this state arrived
+  const age = wasPacket ? 0 : Math.min(Math.max(nowS - (r.packetAt || nowS), 0), 2.0);   // how old the state is
+  // heading: the fish's real heading, taken forward to "now" with its reported turn rate and then
+  // followed with a little smoothing (the fish already turns smoothly, at a limited rate)
+  if (typeof f.heading === "number") {
+    const d = wrapAngle(wrapAngle(f.heading + (f.turn_rate || 0) * age) - r.h), w = Math.min(1, dt * 16);
+    r.h = wrapAngle(r.h + d * w); r.turn += (d * w / Math.max(dt, 1e-3) - r.turn) * Math.min(1, dt * 6);
+    const tb = typeof f.turn_bend === "number" ? f.turn_bend : r.turn * 2;
+    r.bend = (r.bend || 0) + (tb - (r.bend || 0)) * Math.min(1, dt * 5);
+  } else {
+    // fallback for servers without the swim state: heading = direction the fish travels on screen
+    const mdx = r.x - r.lx, mdy = r.y - r.ly, mspd = Math.hypot(mdx, mdy) / Math.max(dt, 1e-3);
+    if (mspd > 10) { const w = Math.min(1, dt * 12); r.mvx += (mdx / dt - r.mvx) * w; r.mvy += (mdy / dt - r.mvy) * w; }
+    else { const w = Math.min(1, dt * 4); r.mvx += (r.vx - r.mvx) * w; r.mvy += (r.vy - r.mvy) * w; }
+    const d = wrapAngle(Math.atan2(r.mvy, r.mvx) - r.h), dh = d * Math.min(1, dt * 16);
+    r.h = wrapAngle(r.h + dh); r.turn += (dh / Math.max(dt, 1e-3) - r.turn) * Math.min(1, dt * 6);
+    r.bend = r.turn * 2;
+  }
   const speed = Math.hypot(r.vx, r.vy); r.speed = speed;
   const speedN = Math.min(speed / 110, 1);
-  const bodyPx = (sp.nose - sp.ped) * f.size * SIZE_BOOST;
-  r.act = 1 + .35 * r.nA(t * .35 + f.id);                            // burst & coast activity
-  // tail-beat frequency from the Strouhal relation  St = f·A / U
-  const fBeat = clamp(sw.st * speed / Math.max(2 * sw.amp * bodyPx, 1), sw.fmin, sw.fmax) * (.78 + .22 * r.act);
-  r.phase += dt * TAU * fBeat;
-  r.amp = sw.amp * (.72 + .28 * speedN) * (.75 + .25 * r.act);
-  r.pt += dt * (sw.pectF[0] + sw.pectF[1] * speedN);
-  r.surge = 1 + .22 * r.nB(t * .55 + f.id * .7);                     // surge / glide, reconciled by the server
+  if (core) {
+    // Phases run locally with the reported frequency and follow the server's counters, taken
+    // forward to "now" on the real clock — so they stay in step even on a slow frame rate.
+    r.freq += (f.swim_frequency - r.freq) * (wasPacket ? 0.6 : Math.min(1, dt * 3));
+    const ampTarget = f.tail_amplitude * (sp.nose - sp.ped);       // fraction of the body length → design units
+    r.amp += (ampTarget - r.amp) * (wasPacket ? 0.6 : Math.min(1, dt * 4));
+    r.glide += (f.glide_factor - r.glide) * Math.min(1, dt * 3); r.blend += (f.animation_blend - r.blend) * Math.min(1, dt * 3);
+    r.phase += TAU * r.freq * dt; r.pt += (0.9 + 2.0 * r.blend) * dt;             // r.pt counts fin cycles
+    if (wasPacket) { r.serverPhase = f.swim_phase; r.serverFin = f.fin_phase / TAU; }
+    const errPhase = r.serverPhase + TAU * r.freq * age - r.phase;
+    r.phase += errPhase * Math.min(1, dt * 8 + Math.abs(errPhase) * 0.08);           // a big gap closes fast (it is many cycles), a small one gently
+    r.pt += ((((r.serverFin + (0.9 + 2.0 * r.blend) * age - r.pt) % 1) + 1.5) % 1 - 0.5) * Math.min(1, dt * 8);   // the fin phase wraps: ease along the circle
+    r.act = 1 + .25 * r.nA(t * .35 + f.id);
+    r.surge = 1 + .12 * r.nB(t * .55 + f.id * .7);                 // a little extra life; the server reconciles positions
+  } else {
+    r.act = 1 + .35 * r.nA(t * .35 + f.id);                        // burst & coast activity
+    // tail-beat frequency from the Strouhal relation  St = f·A / U
+    const bodyPx = (sp.nose - sp.ped) * f.size * SIZE_BOOST;
+    const fBeat = clamp(sw.st * speed / Math.max(2 * sw.amp * bodyPx, 1), sw.fmin, sw.fmax) * (.78 + .22 * r.act);
+    r.freq = fBeat; r.phase += dt * TAU * fBeat;
+    r.amp = sw.amp * (.72 + .28 * speedN) * (.75 + .25 * r.act);
+    r.pt += dt * (sw.pectF[0] + sw.pectF[1] * speedN);
+    r.surge = 1 + .22 * r.nB(t * .55 + f.id * .7);
+  }
   r.nextBlink -= dt;
   if (r.nextBlink <= 0) { r.blink = .16; r.nextBlink = 2.5 + Math.random() * 4.5; }
   if (r.blink > 0) r.blink -= dt;
@@ -47,11 +84,13 @@ function drawFish(r, f, light, g = ctx) {
   const sp = SPECIES[f.species] || SPECIES.goldfish, sw = sp.swim, S = f.size * SIZE_BOOST;
   const sprite = getSprite(f.species, r.variant, r.blink > 0);
   const speedN = Math.min((r.speed || 0) / 110, 1);
-  const bend = clamp(r.turn * .12, -.38, .38);                       // body curls into the turn
+  // body curls into the turn (the server's value when it provides it)
+  const bend = clamp((r.bend !== undefined ? r.bend * 0.16 : r.turn * .12), -.38, .38);
+  const glide = 1 - (r.glide || 0) * 0.55;                           // while gliding the body hardly waves
   const flip = Math.abs(r.h) > Math.PI / 2 ? -1 : 1;                 // keep the back up when facing left
   const off = (x) => {
     const u = Math.max(0, (sp.nose - x) / (sp.nose - sp.ped));      // 0 nose … 1 peduncle … >1 tail fin
-    return r.amp * (sw.head + (1 - sw.head) * Math.pow(u, 1.5)) * Math.sin(r.phase - sw.k * u) + bend * Math.pow(u, 1.3);
+    return r.amp * glide * (sw.head + (1 - sw.head) * Math.pow(u, 1.5)) * Math.sin(r.phase - sw.k * u) + bend * Math.pow(u, 1.3);
   };
   g.save();
   g.translate(r.x, r.y); g.rotate(r.h);

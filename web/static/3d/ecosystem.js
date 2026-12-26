@@ -149,14 +149,21 @@ export class TankFish {
       // Heading: follow the ecosystem's direction of travel, but turn like a fish — a limited
       // turning rate and no flips while the fish is (nearly) standing still.
       const speedRaw = Math.hypot(f.vx, f.vy) * PX_TO_CM;              // tank units / s at speed 1×
-      if (speedRaw > 0.12) r.heading.set(f.vx, -f.vy, 0).normalize();
+      const hasSwim = typeof f.swim_phase === "number";                 // the ecosystem reports the swim (core/motion.py)
+      if (hasSwim ? Math.abs(Math.cos(f.heading)) + speedRaw > 0.12 : speedRaw > 0.12) {
+        // which way the fish faces (left / right across the tank): its own heading when the
+        // ecosystem reports it, otherwise its direction of travel
+        r.heading.set(hasSwim ? Math.cos(f.heading) : f.vx, hasSwim ? 0 : -f.vy, 0).normalize();
+      }
       const targetYaw = Math.atan2(-r.heading.z, r.heading.x);
       const maxTurn = 7 / (1 + 0.25 * v.bodyLength);                   // rad / s; larger fish turn more slowly
       const step = clamp(wrapAngle(targetYaw - r.yaw), -maxTurn * dt, maxTurn * dt);
       r.yaw += step;
       const turn = step / Math.max(dt, 1e-3);
       const heading = new THREE.Vector3(Math.cos(r.yaw), 0, -Math.sin(r.yaw));
-      v.update({ position: r.cur, heading, yaw: r.yaw, speed: speedRaw * timeScale, turn, effort: 0.9 }, dt);
+      const swim = hasSwim ? { phase: f.swim_phase, frequency: f.swim_frequency, tail: f.tail_amplitude, finPhase: f.fin_phase,
+                               glide: f.glide_factor, blend: f.animation_blend, bend: f.turn_bend || 0 } : undefined;
+      v.update({ position: r.cur, heading, yaw: r.yaw, speed: speedRaw * timeScale, turn, effort: 0.9, swim }, dt);
     }
   }
 

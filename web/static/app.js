@@ -28,6 +28,11 @@ function loop(now) {
   }
   drawScene(dt, t);
   if (selectedId !== null) drawPortrait();
+  // Motion debug overlay (key D / key N) — reads the swim state the ecosystem reports.
+  if (window.MotionDebug) {
+    MotionDebug.init({ fish: () => state && state.fish, point: (f) => [f.x * k, f.y * k, k, 0] });   // world → screen is a plain scale here
+    MotionDebug.draw();
+  }
   if (QUALITY.mode === "auto") {
     frameAcc += dt; frameN++;
     if (frameN >= 45) {

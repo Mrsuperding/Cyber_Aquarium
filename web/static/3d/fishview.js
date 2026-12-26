@@ -16,6 +16,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const wrapAngle = (a) => ((a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
 
 const modelCache = new Map();
 /** Load and prepare a model once per URL; resolves to { geometry, material, spec, ... }. */
@@ -99,7 +100,7 @@ export class FishView {
   constructor(model, opts = {}) {
     this.model = model;
     const spec = this.spec = model.spec, sw = spec.swim;
-    this.phase = Math.random() * Math.PI * 2;
+    this.phase = null;                    // set from the first swim state (or started locally on the prototype page)
     this.pectPhase = Math.random() * Math.PI * 2;
     this.turnSmooth = 0;
     this.uniforms = {
@@ -141,20 +142,45 @@ export class FishView {
   update(pose, dt) {
     const sw = this.spec.swim, u = this.uniforms, L = this.bodyLength;
     const speed = Math.max(0, pose.speed || 0);
-    const ampWorld = 2 * sw.amp * this.scale;                   // peak-to-peak tail amplitude in world units
-    const f = clamp(sw.st * speed / Math.max(ampWorld, 1e-4), sw.fmin, sw.fmax);
     const speedN = clamp(speed / (1.6 * L), 0, 1);
     const activity = pose.effort === undefined ? 1 : clamp(pose.effort, 0.3, 1.5);
-    this.phase += Math.PI * 2 * f * dt;
-    this.pectPhase += Math.PI * 2 * (2.8 + 2.4 * speedN) * dt;   // pectorals row faster than the tail beats
     this.turnSmooth += ((pose.turn || 0) - this.turnSmooth) * Math.min(1, dt * 6);
-    u.uPhase.value = this.phase;
-    u.uAmp.value = sw.amp * (0.7 + 0.3 * speedN) * activity;
-    // Turning: the head leads, the tail lags on the opposite side. A positive yaw rate swings the
-    // nose towards -Z of the root frame, so the tail is pushed towards +Z (= -x in model space).
-    u.uBend.value = clamp(-this.turnSmooth * sw.bend, -0.4, 0.4);
     u.uPectAmp.value = (this.spec.pectoral && this.spec.pectoral.amp !== undefined ? this.spec.pectoral.amp : 0.018) * (0.6 + 0.8 * speedN);
-    u.uPectPhase.value = this.pectPhase;
+
+    const s = pose.swim;
+    if (s) {
+      // The ecosystem core computes the swim (core/motion.py): the phases arrive as running
+      // counters with every update. Between updates they run on locally with the reported
+      // frequency and are eased onto the server's counters, so the wave never jumps.
+      if (this.phase === null) { this.phase = s.phase; this.pectPhase = s.finPhase; this.freq = s.frequency; }
+      const now = performance.now() / 1000;
+      if (s.phase !== this.serverPhase) { this.serverPhase = s.phase; this.serverFin = s.finPhase; this.packetAt = now; }
+      const age = Math.min(Math.max(now - this.packetAt, 0), 2.0);      // how old the last state is (real time)
+      this.freq += (s.frequency - this.freq) * Math.min(1, dt * 6);
+      // follow the server's counter; a large gap (a stalled frame) is closed quickly — it is many
+      // cycles anyway, so the eye cannot see it — a small one gently, so the wave stays smooth
+      const follow = (err) => Math.min(1, dt * 8 + Math.abs(err) * 0.08);
+      this.phase += Math.PI * 2 * this.freq * dt;
+      this.phase += (this.serverPhase + Math.PI * 2 * this.freq * age - this.phase) * follow(this.serverPhase + Math.PI * 2 * this.freq * age - this.phase);
+      this.pectPhase += Math.PI * 2 * (0.9 + 2.0 * s.blend) * dt;
+      this.pectPhase += wrapAngle(this.serverFin + Math.PI * 2 * (0.9 + 2.0 * s.blend) * age - (this.pectPhase % (Math.PI * 2))) * follow;
+      u.uPhase.value = this.phase;
+      u.uAmp.value = s.tail * (this.spec.noseZ - this.spec.pedZ);          // fraction of the body length → model units
+      u.uPectPhase.value = this.pectPhase;
+      u.uPectAmp.value *= 1 - (s.glide || 0) * 0.8;                        // gliding: the body rests, the fins scull
+      // Turning: the body curls into the turn; the head leads and the tail lags.
+      u.uBend.value = clamp(-s.bend * sw.bend, -0.4, 0.4) * (0.35 + 0.65 * s.blend);
+    } else {
+      // No swim state from the server (e.g. the single-fish prototype page): estimate it here.
+      const ampWorld = 2 * sw.amp * this.scale;                 // peak-to-peak tail amplitude in world units
+      const f = clamp(sw.st * speed / Math.max(ampWorld, 1e-4), sw.fmin, sw.fmax);
+      this.phase += Math.PI * 2 * f * dt;
+      this.pectPhase += Math.PI * 2 * (2.8 + 2.4 * speedN) * dt; // pectorals row faster than the tail beats
+      u.uPhase.value = this.phase;
+      u.uAmp.value = sw.amp * (0.7 + 0.3 * speedN) * activity;
+      u.uPectPhase.value = this.pectPhase;
+      u.uBend.value = clamp(-this.turnSmooth * sw.bend, -0.4, 0.4);
+    }
 
     this.root.position.set(pose.position.x, pose.position.y, pose.position.z);
     const h = pose.heading;

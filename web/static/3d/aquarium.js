@@ -13,7 +13,7 @@ import { createAquascape, AQUASCAPES, DEFAULT_AQUASCAPE, aquascapeStyle } from "
 import { water, createMotes, createBubbles, createLightShafts } from "./watereffects.js";
 import { spriteTexture } from "./textures.js";
 import { species3d } from "./species3d.js";
-import { TankFish, TankFood, subscribe, api, toEcosystemX } from "./ecosystem.js";
+import { TankFish, TankFood, subscribe, api, toEcosystemX, toTank } from "./ecosystem.js";
 import { SCENES } from "./scenes.js";
 
 const $ = (id) => document.getElementById(id);
@@ -309,6 +309,7 @@ function loop() {
   }
   controls.update();
   renderer.render(scene, camera);
+  if (window.MotionDebug) MotionDebug.draw();                         // key D: swim state read back from the ecosystem
   if (app.state && !$("loading").classList.contains("done") && app.aquascape) $("loading").classList.add("done");
 }
 loop();
@@ -335,9 +336,23 @@ buildScenes(); buildStyles(); buildEffects();
   setTimeout(() => $("loading").classList.add("done"), 9000);               // never trap the user on the loading screen
 })();
 const toTankLocal = (xy) => (xy ? { x: (xy[0] / 960 - 0.5) * (TANK.width - 3.4), z: 3.2 } : { x: 0, z: 3.2 });
+if (window.MotionDebug) {                                             // key D / key N: motion debug overlay
+  MotionDebug.init({ fish: () => app.state && app.state.fish, point: (f) => window.__aq3d.motionPoint(f) });
+  const hint = document.querySelector(".hint");
+  if (hint) hint.innerHTML += " · <kbd>D</kbd> 运动调试";
+}
 
 // hooks for automated checks and for the other scenes to reuse
 window.__aq3d = {
+  app, tank, scene, camera, fish, effects,
+  /** Position on screen of an ecosystem point (and of one tank unit to its right), for the debug overlay. */
+  motionPoint: (f) => {
+    const v3 = new THREE.Vector3(), view = f.id !== undefined ? fish.views.get(f.id) : null;
+    const p = toTank(f.x, f.y), z = view ? view.cur.z : 3.0, dy = view ? view.view.bodyLength * 0.18 : 0;
+    const at = (x, y) => { v3.set(x, y, z).project(camera); return [(v3.x + 1) / 2 * window.innerWidth, (1 - v3.y) / 2 * window.innerHeight]; };
+    const [sx, sy] = at(p.x, p.y - dy), [ax, ay] = at(p.x + 1, p.y - dy);
+    return [sx, sy, ax - sx, ay - sy];
+  },
   app, tank, scene, camera, fish, effects,
   stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, fish: fish.count, style: app.style, connected: app.connected, modelPlants: !!(app.aquascape && app.aquascape.userData.modelPlants) }),
   setStyle: (key) => setStyle(key, { silent: true }),
